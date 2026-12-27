@@ -24,13 +24,11 @@
                             </imageView>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="莆译" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="LBL-TITLE-01">
                                 <rect key="frame" x="156" y="530" width="81" height="29"/>
-                                <fontDescription key="font" type="system" pointSize="24"/>
                                 <color key="textColor" red="0.166" green="0.404" blue="0.965" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <nil key="highlightedColor"/>
                             </label>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="莆仙话文字翻译" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="LBL-SUB-001">
                                 <rect key="frame" x="136" y="568" width="121" height="17"/>
-                                <fontDescription key="font" type="system" pointSize="13"/>
                                 <color key="textColor" red="0.48" green="0.52" blue="0.58" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <nil key="highlightedColor"/>
                             </label>
