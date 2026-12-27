@@ -82,11 +82,12 @@ jobs:
           jwt = header + "." + payload + "." + b64u(der_to_raw(sig))
           auth = {"Authorization": "Bearer " + jwt}
 
-          url = "https://api.appstoreconnect.apple.com/v1/certificates?filter[certificateType]=IOS_DISTRIBUTION"
+          url = "https://api.appstoreconnect.apple.com/v1/certificates?limit=200"
           req = urllib.request.Request(url, headers=auth)
           data = json.loads(urllib.request.urlopen(req, timeout=30).read())
-          certs = data.get("data", [])
-          print("Existing IOS_DISTRIBUTION certificates:", len(certs))
+          certs = [c for c in data.get("data", [])
+                   if c["attributes"].get("certificateType") in ("DISTRIBUTION", "IOS_DISTRIBUTION")]
+          print("Existing distribution certificates:", len(certs))
           for c in certs:
               d = urllib.request.Request(
                   "https://api.appstoreconnect.apple.com/v1/certificates/" + c["id"],
