@@ -22,23 +22,42 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          RUNNER_TEMP: ${{ runner.temp }}
         run: |
-          set -e
-          KEY="$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
-          NOW=$(date +%s)
-          EXP=$((NOW + 1200))
-          HEADER=$(printf '{"alg":"ES256","kid":"%s","typ":"JWT"}' "$ASC_KEY_ID" | python3 -c 'import sys,base64;print(base64.urlsafe_b64encode(sys.stdin.buffer.read()).decode().rstrip("="))')
-          PAYLOAD=$(printf '{"iss":"%s","iat":%s,"exp":%s,"aud":"appstoreconnect-v1"}' "$ASC_ISSUER_ID" "$NOW" "$EXP" | python3 -c 'import sys,base64;print(base64.urlsafe_b64encode(sys.stdin.buffer.read()).decode().rstrip("="))')
-          MSG="$HEADER.$PAYLOAD"
-          printf '%s' "$MSG" | openssl dgst -sha256 -sign "$KEY" -out "$RUNNER_TEMP/sig.bin"
-          SIG=$(base64 -w0 "$RUNNER_TEMP/sig.bin" | tr '+/' '-_' | tr -d '=')
-          JWT="$MSG.$SIG"
-          python3 - "$JWT" <<'PY'
-          import sys, json, urllib.request
-          jwt = sys.argv[1]
-          h = {"Authorization": "Bearer " + jwt, "Accept": "application/json", "User-Agent": "bot"}
+          python3 - <<'PY'
+          import base64, json, os, subprocess, time, urllib.request
+          KEY_ID = os.environ["ASC_KEY_ID"]
+          ISSUER_ID = os.environ["ASC_ISSUER_ID"]
+          KEY_PATH = os.path.join(os.environ["RUNNER_TEMP"], "keys", "AuthKey_" + KEY_ID + ".p8")
+
+          def b64u(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          def der_to_raw(der):
+              assert der[0] == 0x30
+              i = 2
+              if der[1] & 0x80:
+                  i += der[1] & 0x7F
+              assert der[i] == 0x02
+              l1 = der[i + 1]
+              r = der[i + 2:i + 2 + l1].lstrip(b"\x00")
+              i += 2 + l1
+              assert der[i] == 0x02
+              l2 = der[i + 1]
+              s = der[i + 2:i + 2 + l2].lstrip(b"\x00")
+              return r.rjust(32, b"\x00") + s.rjust(32, b"\x00")
+
+          now = int(time.time())
+          header = b64u(json.dumps({"alg": "ES256", "kid": KEY_ID, "typ": "JWT"}, separators=(",", ":")).encode())
+          payload = b64u(json.dumps({"iss": ISSUER_ID, "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"}, separators=(",", ":")).encode())
+          msg = (header + "." + payload).encode()
+          sig = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", KEY_PATH], input=msg)
+          jwt = header + "." + payload + "." + b64u(der_to_raw(sig))
+          auth = {"Authorization": "Bearer " + jwt, "Accept": "application/json", "User-Agent": "bot"}
+
           def get(u):
-              return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=30).read())
+              return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=auth), timeout=30).read())
+
           apps = get("https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=com.huangjunchao.putiantranslator")["data"]
           print("APPS:", [(a["id"], a["attributes"].get("name")) for a in apps])
           for a in apps:
