@@ -192,7 +192,8 @@ jobs:
         run: |
           IPA="$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -n 1)"
           test -n "$IPA" || { echo "未找到 IPA"; exit 1; }
-          xcrun altool --upload-package "$IPA" \
-            --type ios \
+          xcrun altool --upload-app \
+            -f "$IPA" \
+            -t ios \
             --apiKey "$ASC_KEY_ID" \
             --apiIssuer "$ASC_ISSUER_ID"
