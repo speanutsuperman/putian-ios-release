@@ -141,11 +141,14 @@ jobs:
             CODE_SIGN_STYLE=Manual
 
       - name: 生成导出配置
-        env:
-          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
         run: |
-          PROFILE_NAME="$(grep -m1 'PROVISIONING_PROFILE_SPECIFIER = ' PutianTranslator.xcodeproj/project.pbxproj | sed -E 's/.*= "?([^";]+)"?;.*/\1/')"
-          echo "导出使用的描述文件: $PROFILE_NAME"
+          set -e
+          PROFILE_FILE="$(find "$HOME/Library/MobileDevice/Provisioning Profiles" -name '*.mobileprovision' | head -n 1)"
+          test -n "$PROFILE_FILE" || { echo "未找到已安装的描述文件"; exit 1; }
+          PROFILE_XML="$(security cms -D -i "$PROFILE_FILE")"
+          PROFILE_NAME="$(printf '%s' "$PROFILE_XML" | /usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin)"
+          TEAM_ID="$(printf '%s' "$PROFILE_XML" | /usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' /dev/stdin)"
+          echo "导出使用的描述文件: $PROFILE_NAME (team: $TEAM_ID)"
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -156,7 +159,7 @@ jobs:
             <key>signingStyle</key>
             <string>manual</string>
             <key>teamID</key>
-            <string>${ASC_TEAM_ID}</string>
+            <string>${TEAM_ID}</string>
             <key>provisioningProfiles</key>
             <dict>
               <key>com.huangjunchao.putiantranslator</key>
