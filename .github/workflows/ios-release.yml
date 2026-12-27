@@ -65,6 +65,9 @@ jobs:
             --certificate-key "$CERT_KEY"
           keychain add-certificates
           xcode-project use-profiles
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision \
+             "$HOME/Library/MobileDevice/Provisioning Profiles/" || true
           echo "--- 已安装的描述文件 ---"
           ls -la "$HOME/Library/MobileDevice/Provisioning Profiles/" || true
           echo "--- 项目签名设置 ---"
