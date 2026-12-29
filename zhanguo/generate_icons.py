@@ -180,9 +180,10 @@ def main():
 
     cache = {}
     for item in contents["images"]:
-        size_str = item["size"].replace("x", "x")
-        w_str, h_str = size_str.split("x")
-        px = int(round(float(w_str)))
+        w_str, h_str = item["size"].split("x")
+        scale = float(item["scale"].rstrip("x"))
+        # App Icon 实际像素 = size * scale（如 83.5x83.5 @2x = 167x167，60x60 @3x = 180x180）
+        px = int(round(float(w_str) * scale))
         assert w_str == h_str, "App 图标必须为正方形"
         if px not in cache:
             cache[px] = render_rgb(px)
