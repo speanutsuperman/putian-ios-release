@@ -1,0 +1,70 @@
+name: 查询 App Store Connect 构建状态
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 写入 API 私钥
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" | tr -d '\r' | sed 's/\\n/\n/g' > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '\n' >> "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          grep -q 'BEGIN PRIVATE KEY' "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: 查询构建处理状态
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, subprocess, time, urllib.request
+          KEY_ID = os.environ["ASC_KEY_ID"]
+          ISSUER_ID = os.environ["ASC_ISSUER_ID"]
+          KEY_PATH = os.path.join(os.environ["RUNNER_TEMP"], "keys", "AuthKey_" + KEY_ID + ".p8")
+
+          def b64u(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          def der_to_raw(der):
+              assert der[0] == 0x30
+              i = 2
+              if der[1] & 0x80:
+                  i += der[1] & 0x7F
+              assert der[i] == 0x02
+              l1 = der[i + 1]
+              r = der[i + 2:i + 2 + l1].lstrip(b"\x00")
+              i += 2 + l1
+              assert der[i] == 0x02
+              l2 = der[i + 1]
+              s = der[i + 2:i + 2 + l2].lstrip(b"\x00")
+              return r.rjust(32, b"\x00") + s.rjust(32, b"\x00")
+
+          now = int(time.time())
+          header = b64u(json.dumps({"alg": "ES256", "kid": KEY_ID, "typ": "JWT"}, separators=(",", ":")).encode())
+          payload = b64u(json.dumps({"iss": ISSUER_ID, "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"}, separators=(",", ":")).encode())
+          msg = (header + "." + payload).encode()
+          sig = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", KEY_PATH], input=msg)
+          jwt = header + "." + payload + "." + b64u(der_to_raw(sig))
+          auth = {"Authorization": "Bearer " + jwt, "Accept": "application/json", "User-Agent": "bot"}
+
+          def get(u):
+              return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=auth), timeout=30).read())
+
+          apps = get("https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=com.huangjunchao.zhanguochess")["data"]
+          print("APPS:", [(a["id"], a["attributes"].get("name")) for a in apps])
+          for a in apps:
+              d = get("https://api.appstoreconnect.apple.com/v1/builds?filter[app]=" + a["id"] + "&sort=-uploadedDate&limit=10")
+              print("BUILD_COUNT:", len(d["data"]))
+              for b in d["data"]:
+                  at = b["attributes"]
+                  print("BUILD:", at.get("version"), at.get("buildNumber"), "state=", at.get("processingState"), "uploaded=", at.get("uploadedDate"), "id=", b["id"])
+                  print("ATTRS:", json.dumps({k: v for k, v in at.items() if k not in ("icon", "icons")}, ensure_ascii=False)[:1800])
+          PY
