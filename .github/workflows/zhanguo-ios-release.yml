@@ -137,6 +137,7 @@ jobs:
         run: agvtool new-version -all ${{ github.run_number }}
 
       - name: Archive（手动签名）
+        timeout-minutes: 12
         run: |
           xcodebuild archive \
             -project ZhanguoChess.xcodeproj \
