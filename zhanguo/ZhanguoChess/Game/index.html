@@ -8,164 +8,371 @@
 <title>战国争霸棋</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
 body{
   font-family:"PingFang SC","Microsoft YaHei","SimSun",serif;
-  background:linear-gradient(135deg,#f5e6c8,#e8d5a3,#f0dbb4);
-  display:flex;justify-content:center;align-items:flex-start;
-  min-height:100vh;
-  padding:calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
-  gap:10px;
-  user-select:none;-webkit-user-select:none;
-  overscroll-behavior:none;
+  background:linear-gradient(160deg,#f6e8cb,#e8d5a3,#f2dfb8);
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-#game-container{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;justify-content:center;width:100%;}
-#board-wrapper{
-  width:100%;max-width:680px;
-  background:#c8a45c;padding:6px;border-radius:12px;
-  box-shadow:0 4px 20px rgba(0,0,0,.3),inset 0 1px 3px rgba(255,255,255,.3);
-  border:2px solid #8b6914;
-}
-canvas{display:block;cursor:pointer;width:100%;height:auto;touch-action:manipulation;}
-.info-panel{
-  width:100%;max-width:680px;background:#fff9f0;border-radius:12px;
-  box-shadow:0 4px 20px rgba(0,0,0,.25);
-  border:2px solid #8b6914;padding:10px;font-size:13px;
-  max-height:none;overflow-y:auto;
-}
-#info-panel-left h3,#info-panel-right h3{text-align:center;font-size:16px;margin-bottom:6px;color:#5c3d0e;border-bottom:2px solid #d4a84b;padding-bottom:6px;margin-top:0;}
-#current-turn{text-align:center;font-size:14px;font-weight:bold;padding:6px;background:#fef3c7;border-radius:8px;margin:6px 0;border:2px solid #d4a84b;}
-#timer-display{text-align:center;font-size:20px;font-weight:bold;color:#d4380d;padding:2px;}
-#kingdoms-list-left,#kingdoms-list-right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;}
-.kingdom-card{display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:6px;margin:0;font-size:12px;border:1px solid #e0d0b0;}
-.kingdom-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid #333;flex-shrink:0;}
-.kingdom-name{font-weight:bold;min-width:22px;}
-.kingdom-score{margin-left:auto;color:#8b6914;white-space:nowrap;}
-.kingdom-elim{opacity:.4;text-decoration:line-through;}
-.kingdom-player{border:2px solid #d4a84b;background:#fef9c3;}
-#log-area{max-height:140px;overflow-y:auto;font-size:11px;margin-top:8px;border:1px solid #e0d0b0;border-radius:6px;padding:6px;background:#faf5eb;}
-.log-entry{padding:2px 0;border-bottom:1px dotted #e8d5a3;}
-.btn-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
-.btn{padding:9px 12px;border-radius:6px;border:2px solid #8b6914;cursor:pointer;font-size:13px;font-weight:bold;flex:1;background:#fef3c7;color:#5c3d0e;text-align:center;min-width:55px;}
-.btn:hover{background:#fde68a;}
-.btn-primary{background:#d4a84b;color:white;border-color:#8b6914;}
-.btn-primary:hover{background:#c49a3c;}
-.btn:disabled{opacity:.5;cursor:not-allowed;}
+button{font-family:inherit;touch-action:manipulation}
+
+/* ================= 弹层 / 开局设置 ================= */
 .overlay{
-  position:fixed;top:0;left:0;width:100%;height:100%;
-  background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:center;z-index:100;
+  position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;
+  display:flex;justify-content:center;align-items:center;
   padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
   overflow-y:auto;
 }
 .dialog{
-  background:#fff9f0;padding:22px 18px;border-radius:16px;text-align:center;
-  box-shadow:0 8px 40px rgba(0,0,0,.4);max-width:460px;width:100%;max-height:94vh;overflow-y:auto;
+  background:#fff9f0;padding:18px 16px;border-radius:16px;text-align:center;
+  box-shadow:0 8px 40px rgba(0,0,0,.4);max-width:460px;width:100%;
+  max-height:calc(100vh - 24px);overflow-y:auto;
 }
-.dialog h3{color:#5c3d0e;margin-bottom:14px;font-size:19px;}
-.dialog select,.dialog input{padding:8px 10px;font-size:16px;border-radius:6px;border:2px solid #d4a84b;margin:4px;width:150px;max-width:100%;}
-.dialog label{display:block;margin:10px 0 4px;color:#5c3d0e;font-weight:bold;font-size:13px;}
-.player-option{display:inline-block;margin:4px 6px;padding:7px 10px;border:2px solid #ddd;border-radius:8px;cursor:pointer;font-size:13px;background:#fff;transition:.2s;}
-.player-option:hover{border-color:#d4a84b;}
-.player-option.selected{border-color:#d4a84b;background:#fef3c7;font-weight:bold;}
-.ai-thinking{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;background:rgba(0,0,0,.8);color:#ffd700;padding:8px 16px;border-radius:20px;font-size:13px;z-index:50;display:none;}
-.result-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}
-.result-table th{background:#5c3d0e;color:#fff;padding:8px 4px;}
-.result-table td{padding:8px 4px;border-bottom:1px solid #e0d0b0;text-align:center;}
-.result-table tr:first-child td{background:#fef3c7;font-weight:bold;}
-.result-table tr.elim-row td{color:#999;}
-.result-medal{font-size:18px;}
-.result-badge{padding:2px 6px;border-radius:4px;font-size:11px;}
-.result-badge.human{background:#dcfce7;color:#166534;}
-.result-badge.ai{background:#f0f0f0;color:#666;}
-#result-overlay .dialog{max-width:580px;}
+.dialog h3{color:#5c3d0e;margin-bottom:10px;font-size:20px}
+.dialog label{display:block;margin:10px 0 5px;color:#5c3d0e;font-weight:bold;font-size:13px;text-align:left}
+.preset-row{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:8px 0 12px}
+.preset-btn{
+  padding:10px 6px;border:2px solid #d4a84b;border-radius:9px;background:#fff;
+  color:#5c3d0e;font-size:13px;font-weight:bold;cursor:pointer;min-height:42px;
+}
+.preset-btn.active{background:#d4a84b;color:#fff;border-color:#8b6914}
+.preset-btn small{display:block;font-size:10px;font-weight:normal;opacity:.85;margin-top:2px}
+#player-select{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.player-option{
+  padding:9px 2px;border:2px solid #ddd;border-radius:9px;cursor:pointer;
+  font-size:14px;font-weight:bold;background:#f5f5f5;color:#999;min-height:44px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;
+}
+.player-option small{font-size:10px;font-weight:normal;margin-top:2px}
+.player-option.selected{border-color:#d4a84b;background:#f0fdf4}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.form-cell{
+  background:#faf5eb;border:1px solid #e0d0b0;border-radius:8px;padding:6px 4px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.form-cell span{font-size:11px;color:#8b6914;font-weight:bold}
+.dialog select,.dialog input{
+  width:100%;padding:7px 4px;font-size:14px;border-radius:6px;
+  border:1.5px solid #d4a84b;background:#fff;color:#5c3d0e;text-align:center;
+}
+.btn{
+  padding:10px 12px;border-radius:8px;border:2px solid #8b6914;cursor:pointer;
+  font-size:14px;font-weight:bold;background:#fef3c7;color:#5c3d0e;text-align:center;
+  min-height:44px;
+}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:#d4a84b;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-block{width:100%;display:block;margin-top:10px;font-size:16px;padding:12px}
+.rules-body{text-align:left;font-size:12.5px;color:#5c3d0e;line-height:1.7;
+  max-height:56vh;overflow-y:auto;margin-top:10px;padding:10px;
+  background:#fef9c3;border-radius:8px;border:1px solid #d4a84b}
 
-/* iPad 横屏 / 大屏：恢复左右三栏布局 */
-@media (min-width: 1000px) {
-  #game-container{flex-wrap:nowrap;width:auto;}
-  #board-wrapper{width:auto;max-width:none;padding:8px;border-width:3px;}
-  canvas{width:auto;height:auto;}
-  .info-panel{width:220px;max-width:220px;max-height:95vh;}
-  #kingdoms-list-left,#kingdoms-list-right{display:block;}
-  .kingdom-card{margin:2px 0;}
-  .dialog{padding:28px;}
+/* ================= 主框架 ================= */
+#game-shell{display:flex;flex-direction:column;height:100%;width:100%;max-width:1400px;margin:0 auto}
+.hud{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;
+  background:#fff9f0;border-bottom:2px solid #8b6914;padding:7px 10px;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:10;
 }
+.hud-turn{
+  flex:1;min-width:0;text-align:center;font-size:14px;font-weight:bold;
+  padding:7px 6px;background:#fef3c7;border:1.5px solid #d4a84b;border-radius:8px;
+  color:#5c3d0e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hud-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#timer-display{font-size:17px;font-weight:bold;color:#d4380d;min-width:48px;text-align:center}
+.hud-meta{font-size:11px;color:#8b6914;line-height:1.3;text-align:center;white-space:nowrap}
+.hud-meta b{display:block;font-size:14px;color:#5c3d0e}
+
+.main-area{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.center-area{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.tab-page{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:8px}
+.tab-page[style*="display:none"]{display:none}
+
+/* 顶部视图切换条 */
+.view-bar{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-bottom:6px}
+.seg{display:flex;background:#e8d5a3;border-radius:9px;padding:2px;flex:1}
+.seg-btn{
+  flex:1;border:none;background:transparent;padding:8px 4px;border-radius:7px;
+  font-size:13px;font-weight:bold;color:#5c3d0e;min-height:36px;cursor:pointer;
+}
+.seg-btn.active{background:#fff9f0;box-shadow:0 1px 4px rgba(0,0,0,.18);color:#8b6914}
+.view-actions{display:flex;gap:4px}
+.mini-btn{
+  min-width:34px;height:36px;padding:0 6px;border:1.5px solid #8b6914;
+  background:#fff9f0;color:#5c3d0e;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;
+}
+.region-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:0 0 auto;padding-bottom:6px}
+.region-chip{
+  display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 2px;
+  border:1.5px solid #d4a84b;border-radius:16px;background:#fff9f0;
+  font-size:11.5px;font-weight:bold;color:#5c3d0e;cursor:pointer;min-height:30px;
+}
+.region-chip .dot{width:10px;height:10px;border-radius:50%;border:1px solid #333}
+.region-chip.active{background:#d4a84b;color:#fff;border-color:#8b6914}
+
+/* 棋盘视口：手势缩放/拖拽 */
+#board-viewport{
+  flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  background:#c8a45c;border:2px solid #8b6914;border-radius:10px;
+  box-shadow:0 3px 14px rgba(0,0,0,.25);overflow:hidden;
+}
+#board{display:block;touch-action:none;cursor:pointer}
+.selected-bar{
+  flex:0 0 auto;min-height:26px;text-align:center;font-size:12px;
+  color:#8b6914;padding:4px 2px 0;
+}
+
+/* 分界面：战况 / 日志 / 更多 */
+.sub-title{
+  font-size:15px;color:#5c3d0e;font-weight:bold;margin:2px 0 8px;
+  border-bottom:2px solid #d4a84b;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;
+}
+.sub-title small{font-size:11px;color:#8b6914;font-weight:normal}
+.card{
+  background:#fff9f0;border:1.5px solid #e0d0b0;border-radius:10px;
+  padding:10px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.06);
+}
+.kingdoms-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.kingdom-card{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:9px 8px;
+  border-radius:9px;border:1.5px solid #e0d0b0;background:#fffdf8;
+  cursor:pointer;min-height:64px;align-content:center;
+}
+.kingdom-card:active{background:#fef3c7}
+.kingdom-card.kingdom-elim{opacity:.45;text-decoration:line-through}
+.kingdom-card.kingdom-player{border:2px solid #d4a84b;background:#fef9c3}
+.kingdom-card.kingdom-current{box-shadow:0 0 0 2px #d4380d inset}
+.kingdom-dot{width:15px;height:15px;border-radius:50%;border:1.5px solid #333;flex-shrink:0}
+.kingdom-name{font-weight:bold;font-size:14px}
+.kingdom-meta{font-size:11px;color:#8b6914;width:100%;display:flex;justify-content:space-between}
+.kingdom-score{color:#8b6914;font-weight:bold;margin-left:auto;font-size:12px}
+.turn-banner{
+  text-align:center;font-size:16px;font-weight:bold;padding:10px;
+  background:#fef3c7;border:2px solid #d4a84b;border-radius:10px;margin-bottom:8px;color:#5c3d0e;
+}
+.round-line{text-align:center;font-size:12px;color:#8b6914;margin:4px 0 10px}
+.progress-bar{height:8px;background:#e8d5a3;border-radius:5px;overflow:hidden;margin-top:5px}
+.progress-bar i{display:block;height:100%;background:#d4a84b}
+#log-area{max-height:none;font-size:12px}
+.log-entry{padding:6px 2px;border-bottom:1px dotted #e8d5a3;line-height:1.5;color:#5c3d0e}
+.more-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.more-grid .btn{min-height:52px}
+.hint{font-size:11.5px;color:#8b6914;line-height:1.7;padding:10px;background:#faf5eb;border-radius:8px;margin-top:10px}
+
+/* 底部标签栏 */
+.tabbar{
+  flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);
+  background:#fff9f0;border-top:2px solid #8b6914;padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+  z-index:10;box-shadow:0 -2px 8px rgba(0,0,0,.1);
+}
+.tab{
+  border:none;background:transparent;padding:7px 2px;border-radius:8px;
+  color:#8b6914;font-size:12px;font-weight:bold;display:flex;
+  flex-direction:column;align-items:center;gap:2px;min-height:48px;cursor:pointer;
+}
+.tab .ico{font-size:19px;line-height:1}
+.tab.active{background:#fef3c7;color:#5c3d0e}
+.side-panel{display:none}
+
+/* iPhone 横屏：压缩工具栏，尽量给棋盘留高度 */
+@media (max-height:500px) and (min-width:600px) {
+  .hud{padding:4px 8px}
+  .view-bar{margin-bottom:3px}
+  .region-bar{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px}
+  .region-chip{flex:0 0 auto;padding:4px 8px;min-height:26px}
+  .tab{min-height:38px;padding:3px 2px}
+  .tab .ico{font-size:15px}
+  .selected-bar{min-height:18px;padding-top:1px;font-size:11px}
+}
+
+/* 大屏（iPad 横屏 / 桌面）：恢复左-棋盘-右三栏，全部信息常显 */
+@media (min-width: 980px) {
+  body{padding:0}
+  #game-shell{height:100vh;max-width:none}
+  .hud{display:none}
+  .tabbar{display:none}
+  .main-area{flex-direction:row;gap:10px;padding:10px;align-items:stretch}
+  .side-panel{
+    display:block;flex:0 0 236px;width:236px;background:#fff9f0;
+    border:2px solid #8b6914;border-radius:12px;padding:10px;overflow-y:auto;
+    font-size:13px;box-shadow:0 4px 20px rgba(0,0,0,.2);
+  }
+  .side-panel h3{text-align:center;font-size:16px;margin-bottom:8px;color:#5c3d0e;border-bottom:2px solid #d4a84b;padding-bottom:6px}
+  .center-area{flex:1 1 auto}
+  .tab-page#page-board{padding:0}
+  .view-bar,.region-bar{display:none}
+  .kingdom-card{margin-bottom:5px;min-height:auto}
+  .btn-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .btn-row .btn{flex:1;min-width:60px;font-size:12px;min-height:38px;padding:6px}
+  #log-preview{max-height:calc(100vh - 300px);overflow-y:auto;font-size:11px}
+  .dialog{padding:24px}
+  .preset-row{grid-template-columns:repeat(4,1fr)}
+  #player-select{grid-template-columns:repeat(4,1fr)}
+}
+.ai-thinking{
+  position:fixed;bottom:calc(66px + env(safe-area-inset-bottom));right:14px;
+  background:rgba(0,0,0,.8);color:#ffd700;padding:7px 14px;border-radius:18px;
+  font-size:12px;z-index:90;display:none;pointer-events:none;
+}
+.result-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}
+.result-table th{background:#5c3d0e;color:#fff;padding:7px 3px}
+.result-table td{padding:7px 3px;border-bottom:1px solid #e0d0b0;text-align:center}
+.result-table tr:first-child td{background:#fef3c7;font-weight:bold}
+.result-table tr.elim-row td{color:#999}
+.result-medal{font-size:16px}
+.result-badge{padding:2px 6px;border-radius:4px;font-size:10px}
+.result-badge.human{background:#dcfce7;color:#166534}
+.result-badge.ai{background:#f0f0f0;color:#666}
+#result-overlay .dialog{max-width:520px}
 </style>
 </head>
 <body>
+
+<!-- ================= 开局设置（总入口） ================= -->
 <div class="overlay" id="setup-overlay">
   <div class="dialog">
-    <h3>🏯 八国象棋 — 游戏设置</h3>
-    <label>选择各方势力控制方式（点击切换）：</label>
-    <div id="player-select" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;"></div>
-    <div style="font-size:12px;color:#8b6914;margin-top:4px;">🟢 绿色 = 真人操作 | ⚪ 灰色 = AI 托管</div>
-    <div style="margin:12px 0;">
-      <label>AI 难度：</label>
-      <select id="difficulty-select">
-        <option value="1">初级 — AI偶尔犯错</option>
-        <option value="2" selected>中级 — AI稳健行棋</option>
-        <option value="3">高级 — AI精于算计</option>
-      </select>
+    <h3>🏯 战国争霸棋</h3>
+    <label>快速对局模式（手机推荐「单人挑战」）</label>
+    <div class="preset-row" id="preset-row">
+      <button class="preset-btn active" data-preset="solo">单人挑战<small>1 真人 + 7 AI</small></button>
+      <button class="preset-btn" data-preset="duo">双人对战<small>2 真人 + 6 AI</small></button>
+      <button class="preset-btn" data-preset="four">四人同屏<small>4 真人 + 4 AI</small></button>
+      <button class="preset-btn" data-preset="all">八国同屏<small>8 真人轮流</small></button>
     </div>
-    <div style="margin:12px 0;">
-      <label>单步限时（步时）：</label>
-      <input type="number" id="movetime-input" value="20" min="1" max="1000" style="width:80px;text-align:center;padding:4px;border:1px solid #d4a84b;border-radius:4px;"> 秒
-      <span style="font-size:11px;color:#999;">（范围 1-1000）</span>
+    <label>各方控制方式（点击卡片切换 🎮真人 / 🤖AI）</label>
+    <div id="player-select"></div>
+    <div style="font-size:11px;color:#8b6914;margin-top:5px;">🟢 绿色 = 真人操作 ｜ ⚪ 灰色 = AI 托管</div>
+    <div class="form-grid">
+      <div class="form-cell"><span>AI 难度</span>
+        <select id="difficulty-select">
+          <option value="1">初级</option>
+          <option value="2" selected>中级</option>
+          <option value="3">高级</option>
+        </select>
+      </div>
+      <div class="form-cell"><span>单步限时(秒)</span>
+        <input type="number" id="movetime-input" value="20" min="1" max="1000">
+      </div>
+      <div class="form-cell"><span>总回合数</span>
+        <input type="number" id="round-input" value="30" min="1" max="1000">
+      </div>
     </div>
-    <div>
-      <label>总回合数：</label>
-      <input type="number" id="round-input" value="30" min="1" max="1000" style="width:80px;text-align:center;padding:4px;border:1px solid #d4a84b;border-radius:4px;"> 回合
-      <span style="font-size:11px;color:#999;">（范围 1-1000）</span>
-    </div>
-    <button class="btn btn-primary" style="width:100%;margin-top:16px;padding:12px;font-size:16px;" onclick="startGame()">
-      开始游戏
-    </button>
-    <button class="btn" style="width:100%;margin-top:8px;font-size:13px;" onclick="event.stopPropagation();document.getElementById('rules-panel').style.display=document.getElementById('rules-panel').style.display==='none'?'block':'none';">
-      📜 规则说明
-    </button>
-    <div id="rules-panel" style="display:none;text-align:left;font-size:12px;color:#5c3d0e;max-height:300px;overflow-y:auto;margin-top:8px;padding:10px;background:#fef9c3;border-radius:8px;border:1px solid #d4a84b;line-height:1.6;">
-      <b>一、对局规则</b><br>
-      每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。<br><br>
-      <b>二、胜利条件</b><br>
-      1. 对比王城占有数，王城占有数多者获胜。如王城数相同，则对比所剩兵力，兵力记分：兵1分、士1分、炮2分、马2分、相3分、车4分（每方原始分为15分）。<br>
-      2. 在局时内若有一方完成一统，则提前宣告游戏结束，依照被灭国顺序前后，依次对玩家进行排名，最先被灭国为最后一名，反之相反。<br>
-      3. 棋子若被吃，应置于复活区且应翻面，待一回合后方可再翻面复活。<br><br>
-      <b>三、棋子走法</b><br>
-      车：直线任意格，不可越子。马：走"日"字，不蹩脚。炮：直线翻山吃子，走子时不可越子。相：走"田"字（斜走两格）。士：斜走一格。兵：向前左右走一格，不可后退。王：横直斜走一格。<br><br>
-      <b>四、回合顺序</b><br>
-      秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。
-    </div>
+    <button class="btn btn-primary btn-block" onclick="startGame()">⚔️ 开始游戏</button>
+    <button class="btn btn-block" onclick="showRules()">📜 规则说明</button>
   </div>
 </div>
 
-<div id="game-container" style="display:none;">
-  <div class="info-panel" id="info-panel-left">
-    <h3>🏯 战况</h3>
-    <div id="current-turn">等待开始...</div>
-    <div id="timer-display">--:--</div>
-    <div id="kingdoms-list-left"></div>
-    <div style="font-size:11px;color:#8b6914;margin-top:4px;text-align:center;">
-      回合 <span id="round-num">0</span> / <span id="total-rounds">30</span>
+<!-- ================= 游戏主界面 ================= -->
+<div id="game-shell" style="display:none;">
+  <header class="hud">
+    <div class="hud-turn" id="current-turn">等待开始...</div>
+    <div class="hud-right">
+      <div class="hud-meta">回合<b><span id="round-num">0</span>/<span id="total-rounds">30</span></b></div>
+      <div id="timer-display">--:--</div>
     </div>
-  </div>
-  <div id="board-wrapper"><canvas id="board"></canvas></div>
-  <div class="info-panel" id="info-panel-right">
-    <h3>⚔️ 势力</h3>
-    <div id="kingdoms-list-right"></div>
-    <div class="btn-row">
-      <button class="btn" id="btn-undo" onclick="undoMove()">悔棋</button>
-      <button class="btn btn-primary" onclick="newGame()">新游戏</button>
-      <button class="btn" onclick="toggleLog()">日志</button>
-      <button class="btn" id="btn-music" onclick="toggleMusic()" title="背景音乐">🔊</button>
-      <button class="btn" onclick="showRules()" title="规则说明">📜</button>
+  </header>
+
+  <div class="main-area">
+    <!-- 大屏左栏 -->
+    <aside class="side-panel" id="panel-left">
+      <h3>🏯 战况</h3>
+      <div class="turn-banner" id="turn-desktop">等待开始...</div>
+      <div style="text-align:center;font-size:12px;color:#8b6914;margin-bottom:8px;">
+        回合 <span id="round-num-d">0</span> / <span id="total-rounds-d">30</span>
+        <div class="progress-bar"><i id="round-progress-d" style="width:0%"></i></div>
+      </div>
+      <div id="kingdoms-list-left"></div>
+      <div style="font-size:11px;color:#8b6914;margin-top:10px;text-align:center;">步时 <span id="timer-desktop">--:--</span></div>
+    </aside>
+
+    <div class="center-area">
+      <!-- 分界面 1：棋盘（总览 / 局部） -->
+      <div class="tab-page" id="page-board">
+        <div class="view-bar">
+          <div class="seg" id="view-seg">
+            <button class="seg-btn active" data-view="full">全盘总览</button>
+            <button class="seg-btn" data-view="part">分区域</button>
+          </div>
+          <div class="view-actions">
+            <button class="mini-btn" onclick="zoomBy(1.35)" title="放大">＋</button>
+            <button class="mini-btn" onclick="zoomBy(1/1.35)" title="缩小">－</button>
+            <button class="mini-btn" onclick="resetCamera()" title="复位">⟲</button>
+          </div>
+        </div>
+        <div class="region-bar" id="region-bar"></div>
+        <div id="board-viewport"><canvas id="board"></canvas></div>
+        <div class="selected-bar" id="selected-info"></div>
+      </div>
+
+      <!-- 分界面 2：战况与势力 -->
+      <div class="tab-page" id="page-status" style="display:none;">
+        <div class="sub-title">📊 战况总览 <small>点势力卡可跳转棋盘视角</small></div>
+        <div class="turn-banner" id="turn-mobile">等待开始...</div>
+        <div class="round-line">
+          第 <b id="round-num-m">0</b> / <span id="total-rounds-m">30</span> 回合 · 步时剩余 <b id="timer-mobile">--:--</b>
+          <div class="progress-bar"><i id="round-progress-m" style="width:0%"></i></div>
+        </div>
+        <div class="kingdoms-grid" id="kingdoms-mobile"></div>
+        <div class="hint">💡 王城数优先，同王城数比兵力分（兵1士1炮2马2相3车4）。吃掉敌方「王」即占领其王城并灭国。</div>
+      </div>
+
+      <!-- 分界面 3：日志 -->
+      <div class="tab-page" id="page-log" style="display:none;">
+        <div class="sub-title">📜 行棋日志 <small>最新在上</small></div>
+        <div class="card" id="log-area"></div>
+      </div>
+
+      <!-- 分界面 4：更多操作 -->
+      <div class="tab-page" id="page-more" style="display:none;">
+        <div class="sub-title">⚙️ 对局操作</div>
+        <div class="more-grid">
+          <button class="btn" id="btn-undo-m" onclick="undoMove()">↩️ 悔棋</button>
+          <button class="btn" id="btn-music-m" onclick="toggleMusic()">🔊 音效开</button>
+          <button class="btn" onclick="showRules()">📜 规则说明</button>
+          <button class="btn btn-primary" onclick="newGame()">🔄 新游戏</button>
+        </div>
+        <div class="hint">
+          <b>手机操作提示：</b><br>
+          · 双指捏合可缩放棋盘，单指拖动可平移。<br>
+          · 「全盘总览」看全局，「分区域」放大到某个国家附近再点棋子，落子更精准。<br>
+          · 点下方「战况」里的任意势力卡，可直接把棋盘视角切到该国。<br>
+          · 先点自己的棋子（绿色高亮为可走位置），再点目标格即可走子。
+        </div>
+      </div>
     </div>
-    <div id="log-area"></div>
-    <div id="selected-info" style="font-size:11px;color:#666;margin-top:4px;text-align:center;"></div>
+
+    <!-- 大屏右栏 -->
+    <aside class="side-panel" id="panel-right">
+      <h3>⚔️ 势力</h3>
+      <div id="kingdoms-list-right"></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-undo" onclick="undoMove()">悔棋</button>
+        <button class="btn btn-primary" onclick="newGame()">新游戏</button>
+        <button class="btn" onclick="showTab('log')">日志</button>
+        <button class="btn" id="btn-music" onclick="toggleMusic()">🔊</button>
+        <button class="btn" onclick="showRules()">📜</button>
+      </div>
+      <div id="log-preview"></div>
+    </aside>
   </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-tab="board"><span class="ico">🗺️</span>棋盘</button>
+    <button class="tab" data-tab="status"><span class="ico">📊</span>战况</button>
+    <button class="tab" data-tab="log"><span class="ico">📜</span>日志</button>
+    <button class="tab" data-tab="more"><span class="ico">⚙️</span>更多</button>
+  </nav>
 </div>
+
 <div class="ai-thinking" id="ai-thinking">🤖 AI 思考中...</div>
+
 <div class="overlay" id="rules-overlay" style="display:none;" onclick="this.style.display='none'">
-  <div class="dialog" style="max-width:560px;text-align:left;max-height:85vh;overflow-y:auto;" onclick="event.stopPropagation()">
+  <div class="dialog" style="text-align:left;max-width:560px;" onclick="event.stopPropagation()">
     <h3 style="text-align:center;">📜 游戏规则</h3>
-    <div style="font-size:13px;color:#5c3d0e;line-height:1.7;">
+    <div class="rules-body">
       <b>一、对局规则</b><br>
       每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。<br><br>
       <b>二、胜利条件</b><br>
@@ -177,7 +384,15 @@ canvas{display:block;cursor:pointer;width:100%;height:auto;touch-action:manipula
       <b>四、回合顺序</b><br>
       秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。
     </div>
-    <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="document.getElementById('rules-overlay').style.display='none'">关闭</button>
+    <button class="btn btn-primary btn-block" onclick="document.getElementById('rules-overlay').style.display='none'">关闭</button>
+  </div>
+</div>
+
+<div class="overlay" id="result-overlay" style="display:none;">
+  <div class="dialog">
+    <h3 id="result-title">🏆 游戏结束</h3>
+    <div id="result-body"></div>
+    <button class="btn btn-primary btn-block" onclick="newGame()">🔄 再来一局</button>
   </div>
 </div>
 
@@ -201,29 +416,26 @@ const KINGDOMS = [
   {id:'qi',name:'齐',color:'#0891B2',bg:'#CFFAFE'},
 ];
 const K_NAMES = KINGDOMS.map(k=>k.name);
-
 const PALACES = {
   qin:[0,0,4,4],yan:[17,0,20,4],zhao:[5,5,9,9],zhou:[11,5,15,9],
   han:[11,11,15,15],wei:[5,11,9,15],qi:[16,16,20,20],chu:[0,16,4,20]
 };
-
 const TERRAIN = new Set(['D4','K4','R4','G5','O5','D11','R11','E15','Q15','G17','O17','D18','K18','R18','K8','K9','K10','K12','K13','K14','H11','I11','J11','L11','M11','N11','H2','M2','T8','T14','M20','H20','B8','B14','P19','C16','F3','P3','F19','Q7']);
-
-// 复活区：按指定四个角点形成的矩形区域（0-indexed 坐标）
-// COLS: A=0...I=8...L=11...S=18...U=20, rows: 1=0, 3=2, 9=8, 13=12, 19=18, 21=20
-// 区域1: I1(8,0)~L3(11,2)  区域2: H9(7,8)~S13(18,12)
-// 区域3: I19(8,18)~L21(11,20)  区域4: A9(0,8)~C13(2,12)
 const REVIVAL_ZONES = [
-  {c1:8,  r1:0,  c2:11, r2:2 },  // 区域1: I1~L3 (上)
-  {c1:18, r1:8,  c2:20, r2:12},  // 区域2: S9~U13 (右)
-  {c1:8,  r1:18, c2:11, r2:20},  // 区域3: I19~L21 (下)
-  {c1:0,  r1:8,  c2:2,  r2:12},  // 区域4: A9~C13 (左中)
+  {c1:8,  r1:0,  c2:11, r2:2 },
+  {c1:18, r1:8,  c2:20, r2:12},
+  {c1:8,  r1:18, c2:11, r2:20},
+  {c1:0,  r1:8,  c2:2,  r2:12},
 ];
-
 const PIECE_SCORE = {king:0,bing:1,shi:1,pao:2,ma:2,xiang:3,che:4};
 const PIECE_LABEL = {king:'王',shi:'士',xiang:'相',ma:'馬',pao:'炮',che:'車',bing:'兵'};
+const PRESETS = {
+  solo:['qin'],
+  duo:['qin','qi'],
+  four:['qin','zhao','qi','chu'],
+  all:KINGDOMS.map(k=>k.id)
+};
 
-// ==================== 棋子初始布局 ====================
 function makePieces(){
   const ps=[],A=(k,t,c,r)=>ps.push({kingdom:k,type:t,col:c,row:r,alive:true,revival:0,_justRevived:false,_public:false});
   A('qin','king',0,0);A('qin','shi',1,0);A('qin','xiang',2,0);A('qin','ma',3,0);A('qin','che',4,0);A('qin','bing',6,0);A('qin','pao',1,2);A('qin','bing',0,3);A('qin','bing',4,3);
@@ -247,23 +459,84 @@ let humanKingdoms=new Set(),playerKingdom=null,aiDifficulty=2;
 let timerInterval=null,timePerPlayer=0,timeRemaining=0,turnStartTime=0;
 let aiActive=false,aiTimeout=null;
 let audioCtx=null,bgmOn=true,sfxOn=true;
+let activeTab='board',viewMode='full',activeFocus=null;
+let cam={zoom:1,cx:CANVAS_W/2,cy:CANVAS_H/2};
+let viewSize=360,viewDpr=1;
 
 // ==================== Canvas ====================
 const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
-canvas.width=CANVAS_W;canvas.height=CANVAS_H;
 function px(c){return MARGIN+c*CELL;}
 function py(r){return MARGIN+r*CELL;}
 function pt(c,r){return{col:Math.round((c-MARGIN)/CELL),row:Math.round((r-MARGIN)/CELL)};}
+
+function clampCam(){
+  const s=(viewSize/CANVAS_W)*cam.zoom || 1;
+  const half=viewSize/(2*s);
+  const minC=half<=CANVAS_W/2?half:CANVAS_W/2;
+  const maxC=half<=CANVAS_W/2?CANVAS_W-half:CANVAS_W/2;
+  cam.cx=Math.max(minC,Math.min(maxC,cam.cx));
+  cam.cy=Math.max(minC,Math.min(maxC,cam.cy));
+}
+function layoutBoard(){
+  const vp=document.getElementById('board-viewport');
+  if(!vp||vp.clientWidth===0)return;
+  const availW=vp.clientWidth-4;
+  const top=(activeTab==='board')?vp.getBoundingClientRect().top:0;
+  const availH=Math.max(180,window.innerHeight-top-68);
+  const size=Math.max(180,Math.floor(Math.min(availW,availH)));
+  viewDpr=Math.min(window.devicePixelRatio||1,3);
+  viewSize=size;
+  canvas.style.width=size+'px';canvas.style.height=size+'px';
+  canvas.width=Math.round(size*viewDpr);canvas.height=Math.round(size*viewDpr);
+  clampCam();drawBoard();
+}
+function setViewMode(mode,kid){
+  viewMode=mode;
+  document.querySelectorAll('#view-seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
+  if(mode==='part'){
+    const target=kid||activeFocus||playerKingdom||'qin';
+    focusKingdom(target,false);
+  }else{
+    cam.zoom=1;cam.cx=CANVAS_W/2;cam.cy=CANVAS_H/2;activeFocus=null;
+    document.querySelectorAll('#region-bar .region-chip').forEach(c=>c.classList.remove('active'));
+    clampCam();drawBoard();
+  }
+}
+function focusKingdom(kid,switchTab){
+  const pal=PALACES[kid];if(!pal)return;
+  activeFocus=kid;viewMode='part';
+  document.querySelectorAll('#view-seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.view==='part'));
+  cam.zoom=2.3;
+  cam.cx=(pal[0]+pal[2])/2*CELL+MARGIN;
+  cam.cy=(pal[1]+pal[3])/2*CELL+MARGIN;
+  document.querySelectorAll('#region-bar .region-chip').forEach(c=>c.classList.toggle('active',c.dataset.kid===kid));
+  clampCam();drawBoard();
+  if(switchTab)showTab('board');
+}
+function zoomBy(f){
+  cam.zoom=Math.max(.9,Math.min(4.5,cam.zoom*f));
+  if(cam.zoom<=1.02)viewMode='full';
+  clampCam();drawBoard();
+}
+function resetCamera(){setViewMode(window.innerWidth>=980?'full':'part',playerKingdom);}
+function boardPosFromClient(clientX,clientY){
+  const rect=canvas.getBoundingClientRect();
+  const cssX=clientX-rect.left,cssY=clientY-rect.top;
+  const s=(viewSize/CANVAS_W)*cam.zoom;
+  const bx=(cssX-viewSize/2)/s+cam.cx;
+  const by=(cssY-viewSize/2)/s+cam.cy;
+  const pos=pt(bx,by);
+  if(pos.col<0||pos.col>N||pos.row<0||pos.row>N)return null;
+  if(Math.hypot(bx-px(pos.col),by-py(pos.row))>CELL*.55)return null;
+  return pos;
+}
 
 // ==================== 工具函数 ====================
 function isTerrain(c,r){return TERRAIN.has(COLS[c]+(r+1));}
 function inPalace(k,c,r){const p=PALACES[k];return p&&c>=p[0]&&c<=p[2]&&r>=p[1]&&r<=p[3];}
 function inBounds(c,r){return c>=0&&c<=N&&r>=0&&r<=N;}
-// pieceAt：用于走法生成——_justRevived 的棋子对其他棋子透明（不可被吃/不阻挡/不当炮架）
 function pieceAt(c,r){return pieces.find(p=>p.alive&&!p._justRevived&&p.col===c&&p.row===r);}
-// alivePieceAt：用于显示和通用查询——能看到所有活着的棋子
 function alivePieceAt(c,r){return pieces.find(p=>p.alive&&p.col===c&&p.row===r);}
-
 function getScore(kid){
   let s=0;pieces.forEach(p=>{if(p.kingdom===kid&&p.alive&&p.type!=='king')s+=PIECE_SCORE[p.type]||0;});
   return s;
@@ -274,12 +547,21 @@ function getPalCount(kid){
   return c;
 }
 function kIdx(kid){return KINGDOMS.findIndex(k=>k.id===kid);}
-// 左右分栏：左侧秦燕赵周，右侧魏楚韩齐
 const LEFT_KINGDOMS = ['qin','yan','zhao','zhou'].map(id=>KINGDOMS.find(k=>k.id===id));
 const RIGHT_KINGDOMS = ['wei','chu','han','qi'].map(id=>KINGDOMS.find(k=>k.id===id));
-function renderKCard(k){
+function renderKCard(k,compact){
   const elim=eliminated.has(k.id),isHuman=humanKingdoms.has(k.id);
-  return`<div class="kingdom-card${elim?' kingdom-elim':''}${isHuman?' kingdom-player':''}">
+  const cur=gameStarted&&!gameOver&&turnOrder[currentPlayerIdx]===k.id;
+  if(compact){
+    return`<div class="kingdom-card${elim?' kingdom-elim':''}${isHuman?' kingdom-player':''}${cur?' kingdom-current':''}">
+      <div class="kingdom-dot" style="background:${k.color};"></div>
+      <span class="kingdom-name" style="color:${k.color};">${k.name}</span>
+      <span style="font-size:11px;">${isHuman?'🎮':'🤖'}</span>
+      <span class="kingdom-score">${getScore(k.id)}分</span>
+      <div class="kingdom-meta"><span>王城:${getPalCount(k.id)}</span><span>${elim?'<b style="color:red;">已灭</b>':'存活'}</span></div>
+    </div>`;
+  }
+  return`<div class="kingdom-card${elim?' kingdom-elim':''}${isHuman?' kingdom-player':''}${cur?' kingdom-current':''}">
     <div class="kingdom-dot" style="background:${k.color};"></div>
     <span class="kingdom-name" style="color:${k.color};">${k.name} ${isHuman?'🎮':'🤖'}</span>
     <span style="font-size:10px;color:#888;">王城:${getPalCount(k.id)}</span>
@@ -287,18 +569,12 @@ function renderKCard(k){
     ${elim?'<span style="color:red;font-size:10px;">已灭</span>':''}
   </div>`;
 }
-
-// ==================== 回合顺序 ====================
-function makeTurnOrder(rnd){
-  // 固定每回合顺序：秦、赵、周、燕、齐、韩、魏、楚
-  return ['qin','zhao','zhou','yan','qi','han','wei','chu'];
-}
+function makeTurnOrder(rnd){return ['qin','zhao','zhou','yan','qi','han','wei','chu'];}
 
 // ==================== 走法生成 ====================
 function getMoves(piece){
   const m=[],{col,row,type,kingdom}=piece;
-  // 走法生成内部：_justRevived的棋子透明（不占格、不当炮架、不可吃）
-  function blockAt(c,r){return pieceAt(c,r);} // 忽略 _justRevived
+  function blockAt(c,r){return pieceAt(c,r);}
   function ok(c,r){
     if(!inBounds(c,r)||isTerrain(c,r))return false;
     const t=blockAt(c,r);
@@ -306,7 +582,6 @@ function getMoves(piece){
     return true;
   }
   function add(c,r){if(ok(c,r))m.push({col:c,row:r,cap:!!blockAt(c,r)});}
-
   if(type==='king'){
     [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc,dr])=>{
       const nc=col+dc,nr=row+dr;
@@ -322,13 +597,13 @@ function getMoves(piece){
   }else if(type==='xiang'){
     [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dc,dr])=>{
       const ec=col+dc,er=row+dr;
-      if(!inBounds(ec,er)||isTerrain(ec,er)||blockAt(ec,er))return; // 相眼有子/地形则憋
+      if(!inBounds(ec,er)||isTerrain(ec,er)||blockAt(ec,er))return;
       add(col+dc*2,row+dr*2);
     });
   }else if(type==='ma'){
     [{leg:[1,0],a:[2,1],b:[2,-1]},{leg:[-1,0],a:[-2,1],b:[-2,-1]},{leg:[0,1],a:[1,2],b:[-1,2]},{leg:[0,-1],a:[1,-2],b:[-1,-2]}].forEach(({leg,a,b})=>{
       const lc=col+leg[0],lr=row+leg[1];
-      if(!inBounds(lc,lr)||isTerrain(lc,lr)||blockAt(lc,lr))return; // 马脚有子/地形则憋
+      if(!inBounds(lc,lr)||isTerrain(lc,lr)||blockAt(lc,lr))return;
       [a,b].forEach(([dc,dr])=>add(col+dc,row+dr));
     });
   }else if(type==='che'){
@@ -344,12 +619,10 @@ function getMoves(piece){
   }else if(type==='pao'){
     [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc,dr])=>{
       let c=col+dc,r=row+dr;
-      // 无炮架时直线移动
       while(inBounds(c,r)&&!isTerrain(c,r)&&!blockAt(c,r)){m.push({col:c,row:r,cap:false});c+=dc;r+=dr;}
-      // 找炮架
       let mt=false;
       while(inBounds(c,r)){
-        if(isTerrain(c,r))break; // 地形不当炮架且不可跨越
+        if(isTerrain(c,r))break;
         const t=blockAt(c,r);
         if(!mt){if(t)mt=true;}
         else{if(t){if(t.kingdom!==kingdom)m.push({col:c,row:r,cap:true});break;}}
@@ -362,20 +635,14 @@ function getMoves(piece){
 
 // ==================== 游戏逻辑 ====================
 function checkKing(kid){return pieces.some(p=>p.kingdom===kid&&p.type==='king'&&p.alive);}
-
 function eliminateKingdom(kid){
   if(eliminated.has(kid))return;
   eliminated.add(kid);
-  // 灭国时，该势力剩余棋子直接移出场外（不进复活区）
-  // 只有"被吃"才进复活区，灭国是整体消灭
   pieces.forEach(p=>{
-    if(p.kingdom===kid&&p.alive){
-      p.alive=false;p.revival=0;p._justRevived=false;p._public=false;
-    }
+    if(p.kingdom===kid&&p.alive){p.alive=false;p.revival=0;p._justRevived=false;p._public=false;}
   });
   log(`${K_NAMES[kIdx(kid)]} 被消灭！全部棋子移出棋盘。`);
 }
-
 function checkWin(){
   const act=KINGDOMS.filter(k=>!eliminated.has(k.id));
   if(act.length<=1){
@@ -386,38 +653,28 @@ function checkWin(){
   }
   return false;
 }
-
 function endByRounds(){
   gameOver=true;stopTimer();stopBGM();sfxGameOver();
   log('回合结束，游戏终止！');
   showResult(null);
 }
-
 function showResult(winner){
   const sc=KINGDOMS.map((k,i)=>({
     id:k.id,name:k.name,color:k.color,
     pal:getPalCount(k.id),pts:getScore(k.id),
-    elim:eliminated.has(k.id),
-    human:humanKingdoms.has(k.id),
+    elim:eliminated.has(k.id),human:humanKingdoms.has(k.id),
     aliveCount:pieces.filter(p=>p.alive&&p.kingdom===k.id).length
   }));
-  // 排名：未灭国优先，再按王城数→兵力分
   sc.sort((a,b)=>(a.elim?1:0)-(b.elim?1:0)||b.pal-a.pal||b.pts-a.pts);
-
-  const title=winner?`🏆 ${winner} 统一八国！`:'⏱ 回合结束';
-  document.getElementById('result-title').textContent=title;
-
+  document.getElementById('result-title').textContent=winner?`🏆 ${winner} 统一八国！`:'⏱ 回合结束';
   const medals=['🥇','🥈','🥉'];
-  let html=`<table class="result-table"><thead><tr><th>排名</th><th>势力</th><th>王城数</th><th>兵力分</th><th>存活子</th><th>状态</th><th>控制</th></tr></thead><tbody>`;
+  let html=`<table class="result-table"><thead><tr><th>排名</th><th>势力</th><th>王城</th><th>兵力</th><th>存活</th><th>状态</th><th>控制</th></tr></thead><tbody>`;
   sc.forEach((s,i)=>{
-    const el=s.elim?' elim-row':'';
-    const medal=i<3?`<span class="result-medal">${medals[i]}</span> `:'';
+    const el=s.elim?' elim-row':'',medal=i<3?`<span class="result-medal">${medals[i]}</span> `:'';
     html+=`<tr class="${el}">
       <td>${medal}${i+1}</td>
       <td style="color:${s.color};font-weight:bold;">${s.name}</td>
-      <td>${s.pal}</td>
-      <td>${s.pts}</td>
-      <td>${s.aliveCount}</td>
+      <td>${s.pal}</td><td>${s.pts}</td><td>${s.aliveCount}</td>
       <td>${s.elim?'<span style="color:red;">已灭国</span>':'<span style="color:green;">存活</span>'}</td>
       <td><span class="result-badge ${s.human?'human':'ai'}">${s.human?'🎮 真人':'🤖 AI'}</span></td>
     </tr>`;
@@ -427,7 +684,6 @@ function showResult(winner){
   document.getElementById('result-overlay').style.display='flex';
   updateUI();drawBoard();
 }
-
 function advanceNext(){
   currentPlayerIdx++;
   while(currentPlayerIdx<turnOrder.length&&eliminated.has(turnOrder[currentPlayerIdx]))currentPlayerIdx++;
@@ -440,43 +696,36 @@ function advanceNext(){
   }
   return true;
 }
-
 function advanceTurn(){
   if(gameOver)return;
-  // 清除上一轮的复活标记（_justRevived 意味着本步不可被吃/移动）
-  // revival 倒计时：每走一步减1，减到0时复活并标记 _justRevived=true（本步免疫）
   pieces.forEach(p=>{
-    // 先把上一步的 justRevived 清掉（只保护一步的时间）
-    if(p._justRevived) p._justRevived=false;
+    if(p._justRevived)p._justRevived=false;
     if(!p.alive&&p.revival>0){
       p.revival--;
       if(p.revival===0){
-        p.alive=true;
-        p._justRevived=true;
-        p._public=false;
+        p.alive=true;p._justRevived=true;p._public=false;
         sfxRevive();
         log(`${K_NAMES[kIdx(p.kingdom)]} 的${PIECE_LABEL[p.type]} 在复活区复活（本步免疫）`);
       }
     }
   });
-  // 检查王存活
   KINGDOMS.forEach(k=>{if(!eliminated.has(k.id)&&!checkKing(k.id))eliminateKingdom(k.id);});
   if(checkWin())return;
   if(!advanceNext())return;
   setupTurn();
 }
-
 function setupTurn(){
   if(gameOver)return;
   selectedPiece=null;validMoves=[];
   timePerPlayer=moveTime*1000;timeRemaining=timePerPlayer;
   turnStartTime=Date.now();
-  updateUI();drawBoard();startTimer();
-  // AI turn
   const curKid=turnOrder[currentPlayerIdx];
-  if(curKid&&!humanKingdoms.has(curKid)&&!eliminated.has(curKid)){
-    scheduleAI();
+  // 分区域模式下自动跟随当前真人势力的区域
+  if(viewMode==='part'&&curKid&&humanKingdoms.has(curKid)&&activeTab==='board'){
+    focusKingdom(curKid,false);
   }
+  updateUI();drawBoard();startTimer();
+  if(curKid&&!humanKingdoms.has(curKid)&&!eliminated.has(curKid))scheduleAI();
 }
 
 // ==================== 计时器 ====================
@@ -490,23 +739,23 @@ function startTimer(){
   },200);
 }
 function stopTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;}}
+function fmtTime(ms){const s=Math.ceil(ms/1000),m=Math.floor(s/60),se=s%60;return m>0?`${m}:${String(se).padStart(2,'0')}`:`${se}秒`;}
 function updateTimerDisplay(){
-  const s=Math.ceil(timeRemaining/1000),m=Math.floor(s/60),se=s%60;
-  document.getElementById('timer-display').textContent=m>0?`${m}:${String(se).padStart(2,'0')}`:`${se}秒`;
-  document.getElementById('timer-display').style.color=timeRemaining<5000?'#d4380d':'#333';
+  const t=fmtTime(timeRemaining),c=timeRemaining<5000?'#d4380d':'#333';
+  [['timer-display',t],['timer-desktop',t],['timer-mobile',t]].forEach(([id,v])=>{
+    const el=document.getElementById(id);if(el){el.textContent=v;el.style.color=c;}
+  });
 }
 function getCurName(){return currentPlayerIdx<turnOrder.length?K_NAMES[kIdx(turnOrder[currentPlayerIdx])]:'';}
 
 // ==================== 移动执行 ====================
 function doMove(piece,toCol,toRow){
-  // 目标位置只攻击非免疫棋子（_justRevived=true 的棋子本步免疫）
   const target=pieceAt(toCol,toRow);
   const fc=piece.col,fr=piece.row;
   moveHistory.push({piece,fc,fr,toCol,toRow,target:target?{...target}:null,round:currentRound,pIdx:currentPlayerIdx,elim:new Set(eliminated),cps:{...capturedPalaces}});
   piece.col=toCol;piece.row=toRow;
   if(target){
     if(target.type==='king'){
-      // 吃王：王城立即归攻方所有，被灭国棋子清除
       capturedPalaces[target.kingdom]=piece.kingdom;
       target.alive=false;
       eliminateKingdom(target.kingdom);
@@ -514,12 +763,10 @@ function doMove(piece,toCol,toRow){
       log(`${K_NAMES[kIdx(piece.kingdom)]} 的${PIECE_LABEL[piece.type]} 吃掉了 ${K_NAMES[kIdx(target.kingdom)]} 的王，${K_NAMES[kIdx(target.kingdom)]} 王城归${K_NAMES[kIdx(piece.kingdom)]}所有！`);
     }else{
       sfxCapture();
-      // 普通棋子被吃 → 归吃子方所有，随机置于复活区，等待一整轮后复活
       const origName=K_NAMES[kIdx(target.kingdom)];
-      target._origKingdom=target.kingdom; // 记录原始归属
-      target.kingdom=piece.kingdom;       // 转移归属给吃子方
+      target._origKingdom=target.kingdom;
+      target.kingdom=piece.kingdom;
       target.alive=false;target._public=false;target._justRevived=false;
-      // 选一个复活区，找空位放置
       let placed=false;
       const zOrder=[0,1,2,3].sort(()=>Math.random()-.5);
       for(const zi of zOrder){
@@ -534,7 +781,6 @@ function doMove(piece,toCol,toRow){
         if(placed)break;
       }
       if(!placed){const z=REVIVAL_ZONES[0];target.col=z.c1;target.row=z.r1;}
-      // revival = 8：等待8方各走一步（整整一轮）后才能复活
       target.revival=8;
       log(`${K_NAMES[kIdx(piece.kingdom)]} 的${PIECE_LABEL[piece.type]} 吃掉了${origName}的${PIECE_LABEL[target.type]}，${PIECE_LABEL[target.type]}归${K_NAMES[kIdx(piece.kingdom)]}所有（原${origName}），置于复活区等待一轮`);
     }
@@ -544,7 +790,6 @@ function doMove(piece,toCol,toRow){
   if(checkWin()){drawBoard();return;}
   advanceTurn();
 }
-
 function undoMove(){
   if(!gameStarted||gameOver||moveHistory.length===0)return;
   const last=moveHistory.pop();
@@ -563,24 +808,19 @@ function undoMove(){
 // ==================== AI 引擎 ====================
 function aiEvaluateMove(piece,move){
   let score=0;
-  const cap=pieceAt(move.col,move.row); // 只攻击非免疫棋子
+  const cap=pieceAt(move.col,move.row);
   if(cap){
     if(cap.type==='king')score+=10000;
     else score+=PIECE_SCORE[cap.type]*80;
   }
-  // 位置分
   const dcol=Math.abs(move.col-10),drow=Math.abs(move.row-10);
   score+=Math.max(0,10-dcol-drow)*2;
-  // 进入对手王宫加分
   KINGDOMS.forEach(k=>{if(k.id!==piece.kingdom&&!eliminated.has(k.id)&&inPalace(k.id,move.col,move.row))score+=15;});
-  // 离开自己王宫减分（保护王）
   if(piece.type!=='king'&&inPalace(piece.kingdom,piece.col,piece.row)&&!inPalace(piece.kingdom,move.col,move.row))score-=5;
-  // 远离自己王（兵向外走加分）
   if(piece.type==='bing'){
     const pk=PALACES[piece.kingdom];
     if(pk){const pcx=(pk[0]+pk[2])/2,pcy=(pk[1]+pk[3])/2;score+=Math.abs(move.col-pcx)+Math.abs(move.row-pcy);}
   }
-  // 危险评估：落点附近有敌方车/马扣分
   const allMoves=[];pieces.forEach(p=>{if(p.alive&&p.kingdom!==piece.kingdom&&!p._justRevived)getMoves(p).forEach(m=>allMoves.push({col:m.col,row:m.row,type:p.type}));});
   const dangers=allMoves.filter(m=>m.col===move.col&&m.row===move.row);
   if(dangers.length>0){
@@ -589,98 +829,123 @@ function aiEvaluateMove(piece,move){
   }
   return score+Math.random()*(aiDifficulty===1?15:aiDifficulty===2?5:1);
 }
-
 function aiPickMove(kingdomId){
   const myPieces=pieces.filter(p=>p.alive&&!p._justRevived&&p.kingdom===kingdomId);
   if(myPieces.length===0)return null;
-  let bestMove=null,bestScore=-Infinity;
+  let bestScore=-Infinity,bestMove=null;
   const allCandidates=[];
   myPieces.forEach(p=>{
-    const moves=getMoves(p);
-    moves.forEach(m=>{
+    getMoves(p).forEach(m=>{
       const s=aiEvaluateMove(p,m);
       allCandidates.push({piece:p,move:m,score:s});
       if(s>bestScore){bestScore=s;bestMove={piece:p,move:m};}
     });
   });
   if(allCandidates.length===0)return null;
-  // 从top N中随机选（增加变化）
   allCandidates.sort((a,b)=>b.score-a.score);
-  const topN=Math.min(3,allCandidates.length);
-  const pick=allCandidates[Math.floor(Math.random()*topN)];
-  return pick;
+  return allCandidates[Math.floor(Math.random()*Math.min(3,allCandidates.length))];
 }
-
 function scheduleAI(){
   aiActive=true;
   document.getElementById('ai-thinking').style.display='block';
   document.getElementById('btn-undo').disabled=true;
+  document.getElementById('btn-undo-m').disabled=true;
   aiTimeout=setTimeout(()=>{
     if(gameOver||!gameStarted){aiActive=false;document.getElementById('ai-thinking').style.display='none';return;}
     const curKid=turnOrder[currentPlayerIdx];
     const result=aiPickMove(curKid);
-    if(result){doMove(result.piece,result.move.col,result.move.row);}
+    if(result)doMove(result.piece,result.move.col,result.move.row);
     else{log(`${K_NAMES[kIdx(curKid)]} 无子可走，跳过回合。`);advanceTurn();}
     aiActive=false;
     document.getElementById('ai-thinking').style.display='none';
     document.getElementById('btn-undo').disabled=false;
+    document.getElementById('btn-undo-m').disabled=false;
   },400+Math.random()*600);
 }
 
-// ==================== 点击处理 ====================
-canvas.addEventListener('click',e=>{
+// ==================== 触摸 / 鼠标手势 ====================
+const pointers=new Map();
+let drag=null;
+function handleBoardTap(clientX,clientY){
   if(!gameStarted||gameOver||aiActive)return;
   const curKid=turnOrder[currentPlayerIdx];
-  if(!humanKingdoms.has(curKid))return; // 不是真人势力的回合
-  const rect=canvas.getBoundingClientRect();
-  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
-  const scaleX=CANVAS_W/rect.width,scaleY=CANVAS_H/rect.height;
-  const pos=pt(mx*scaleX,my*scaleY);
-  if(!pos||pos.col<0||pos.col>N||pos.row<0||pos.row>N)return;
-  // 点击合法走法目标
+  if(!humanKingdoms.has(curKid))return;
+  const pos=boardPosFromClient(clientX,clientY);
+  if(!pos)return;
   const mv=validMoves.find(m=>m.col===pos.col&&m.row===pos.row);
   if(mv&&selectedPiece){doMove(selectedPiece,mv.col,mv.row);return;}
-  // 点击己方棋子（只能操作真人势力）
   const cp=pieces.find(p=>p.alive&&!p._justRevived&&p.col===pos.col&&p.row===pos.row);
   if(cp&&cp.kingdom===curKid){
     selectedPiece=cp;validMoves=getMoves(cp);drawBoard();updateSelInfo();return;
   }
-  // 取消选择
   selectedPiece=null;validMoves=[];drawBoard();updateSelInfo();
+}
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1)drag={sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};
+  else drag=null;
 });
+canvas.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  const prev=pointers.get(e.pointerId);
+  if(pointers.size===1&&drag){
+    const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly;
+    if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8)drag.moved=true;
+    if(drag.moved){
+      const s=(viewSize/CANVAS_W)*cam.zoom;
+      cam.cx-=dx/s;cam.cy-=dy/s;clampCam();drawBoard();
+    }
+    drag.lx=e.clientX;drag.ly=e.clientY;
+  }else if(pointers.size===2){
+    const other=[...pointers.entries()].filter(([id])=>id!==e.pointerId)[0][1];
+    const d0=Math.hypot(prev.x-other.x,prev.y-other.y);
+    const d1=Math.hypot(e.clientX-other.x,e.clientY-other.y);
+    if(d0>0&&d1>0)cam.zoom=Math.max(.9,Math.min(4.5,cam.zoom*(d1/d0)));
+    clampCam();drawBoard();
+  }
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+});
+canvas.addEventListener('pointerup',e=>{
+  const tap=pointers.size===1&&drag&&!drag.moved;
+  pointers.delete(e.pointerId);
+  if(tap)handleBoardTap(e.clientX,e.clientY);
+  if(pointers.size===0)drag=null;
+});
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);drag=null;});
 
-// ==================== 绘制 ====================
+// ==================== 绘制（支持相机缩放/平移） ====================
 function drawBoard(){
-  ctx.clearRect(0,0,CANVAS_W,CANVAS_H);
-  ctx.fillStyle='#f5e0b7';ctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+  if(!canvas.width)return;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const s=(viewSize/CANVAS_W)*cam.zoom*viewDpr;
+  ctx.setTransform(s,0,0,s,(viewSize*viewDpr/2)-cam.cx*s,(viewSize*viewDpr/2)-cam.cy*s);
+  ctx.fillStyle='#f5e0b7';ctx.fillRect(-200,-200,CANVAS_W+400,CANVAS_H+400);
   ctx.fillStyle='#faf0d7';ctx.fillRect(MARGIN-8,MARGIN-8,BOARD_PX+16,BOARD_PX+16);
   ctx.strokeStyle='#5c3d0e';ctx.lineWidth=3;ctx.strokeRect(MARGIN-2,MARGIN-2,BOARD_PX+4,BOARD_PX+4);
   ctx.strokeStyle='#8b6914';ctx.lineWidth=.8;
   for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(px(i),py(0));ctx.lineTo(px(i),py(N));ctx.stroke();ctx.beginPath();ctx.moveTo(px(0),py(i));ctx.lineTo(px(N),py(i));ctx.stroke();}
-  ctx.fillStyle='#5c3d0e';ctx.font='bold 11px "Microsoft YaHei"';ctx.textAlign='center';
+  ctx.fillStyle='#5c3d0e';ctx.font='bold 11px "PingFang SC","Microsoft YaHei"';ctx.textAlign='center';
   for(let i=0;i<=N;i++){ctx.fillText(COLS[i],px(i),MARGIN-12);ctx.fillText(COLS[i],px(i),MARGIN+BOARD_PX+18);}
   for(let i=0;i<=N;i++){ctx.fillText(String(i+1),MARGIN-20,py(i)+4);ctx.fillText(String(i+1),MARGIN+BOARD_PX+20,py(i)+4);}
-  // 地形
   TERRAIN.forEach(k=>{
     const c=COLS.indexOf(k[0]),r=parseInt(k.slice(1))-1;
     ctx.fillStyle='#8B4513';ctx.fillRect(px(c)-CELL/2+2,py(r)-CELL/2+2,CELL-4,CELL-4);
     ctx.strokeStyle='#5c2e00';ctx.lineWidth=2;ctx.strokeRect(px(c)-CELL/2+2,py(r)-CELL/2+2,CELL-4,CELL-4);
   });
-  // 复活区背景
   REVIVAL_ZONES.forEach(z=>{
     ctx.fillStyle='rgba(144,238,144,.3)';
-    ctx.fillRect(px(z.c1)-CELL/2, py(z.r1)-CELL/2, (z.c2-z.c1+1)*CELL, (z.r2-z.r1+1)*CELL);
+    ctx.fillRect(px(z.c1)-CELL/2,py(z.r1)-CELL/2,(z.c2-z.c1+1)*CELL,(z.r2-z.r1+1)*CELL);
     ctx.strokeStyle='rgba(34,139,34,.5)';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
-    ctx.strokeRect(px(z.c1)-CELL/2, py(z.r1)-CELL/2, (z.c2-z.c1+1)*CELL, (z.r2-z.r1+1)*CELL);
+    ctx.strokeRect(px(z.c1)-CELL/2,py(z.r1)-CELL/2,(z.c2-z.c1+1)*CELL,(z.r2-z.r1+1)*CELL);
     ctx.setLineDash([]);
   });
-  ctx.fillStyle='#2d6a4f';ctx.font='bold 10px "Microsoft YaHei"';ctx.textAlign='center';
-  // 复活区标签：取每个区中心位置
+  ctx.fillStyle='#2d6a4f';ctx.font='bold 10px "PingFang SC","Microsoft YaHei"';ctx.textAlign='center';
   REVIVAL_ZONES.forEach(z=>{
-    const cx=Math.floor((z.c1+z.c2)/2), cy=Math.floor((z.r1+z.r2)/2);
+    const cx=Math.floor((z.c1+z.c2)/2),cy=Math.floor((z.r1+z.r2)/2);
     ctx.fillText('复活区',px(cx),py(cy)+4);
   });
-  // 王宫
   Object.entries(PALACES).forEach(([kid,[c1,r1,c2,r2]])=>{
     if(eliminated.has(kid))return;
     ctx.strokeStyle='rgba(180,40,40,.5)';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
@@ -688,18 +953,14 @@ function drawBoard(){
     ctx.beginPath();ctx.moveTo(px(c1)-CELL/2,py(r1)-CELL/2);ctx.lineTo(px(c2)+CELL/2,py(r2)+CELL/2);ctx.stroke();
     ctx.beginPath();ctx.moveTo(px(c2)+CELL/2,py(r1)-CELL/2);ctx.lineTo(px(c1)-CELL/2,py(r2)+CELL/2);ctx.stroke();
   });
-  // 合法走法高亮
   validMoves.forEach(m=>{
-    ctx.fillStyle='rgba(34,197,94,.45)';ctx.beginPath();ctx.arc(px(m.col),py(m.row),PIECE_R-2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(34,197,94,.5)';ctx.beginPath();ctx.arc(px(m.col),py(m.row),PIECE_R-2,0,Math.PI*2);ctx.fill();
   });
-  // 选中高亮
   if(selectedPiece){
     ctx.strokeStyle='#FFD700';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px(selectedPiece.col),py(selectedPiece.row),PIECE_R+3,0,Math.PI*2);ctx.stroke();
     ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.beginPath();ctx.arc(px(selectedPiece.col),py(selectedPiece.row),PIECE_R+5,0,Math.PI*2);ctx.stroke();
   }
-  // 棋子
   pieces.forEach(p=>{
-    // 已灭国的棋子完全移出棋盘，不渲染
     if(eliminated.has(p.kingdom))return;
     const x=px(p.col),y=py(p.row),k=KINGDOMS[kIdx(p.kingdom)];
     if(!p.alive){
@@ -707,9 +968,9 @@ function drawBoard(){
       ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.arc(x+2,y+2,PIECE_R,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#888';ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#555';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.stroke();
-      ctx.fillStyle='#fff';ctx.font=`bold ${PIECE_R}px "Microsoft YaHei"`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#fff';ctx.font=`bold ${PIECE_R}px "PingFang SC"`;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(p.revival,x,y+1);
-      if(dk){ctx.font='bold 8px "Microsoft YaHei"';ctx.fillStyle=dk.color;ctx.fillText('归'+k.name,x,y+PIECE_R+2);}
+      if(dk){ctx.font='bold 8px "PingFang SC"';ctx.fillStyle=dk.color;ctx.fillText('归'+k.name,x,y+PIECE_R+2);}
       return;
     }
     ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.arc(x+2,y+2,PIECE_R,0,Math.PI*2);ctx.fill();
@@ -717,13 +978,12 @@ function drawBoard(){
     ctx.strokeStyle='#333';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(x,y,PIECE_R-3,0,Math.PI*2);ctx.stroke();
     const lb=p.type==='king'?k.name:PIECE_LABEL[p.type];
-    ctx.fillStyle=p._justRevived?'#FFD700':'#fff';ctx.font=`bold ${p.type==='king'?13:11}px "Microsoft YaHei","SimSun"`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=p._justRevived?'#FFD700':'#fff';ctx.font=`bold ${p.type==='king'?13:11}px "PingFang SC","Microsoft YaHei","SimSun"`;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(lb,x,y+1);
     if(p._justRevived){ctx.strokeStyle='#FFD700';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,PIECE_R+2,0,Math.PI*2);ctx.stroke();}
-    // 归降棋子标注原归属
     if(p._origKingdom){
       const ok=KINGDOMS[kIdx(p._origKingdom)];
-      ctx.font='bold 8px "Microsoft YaHei"';ctx.fillStyle=ok.color;ctx.fillText('原'+ok.name,x,y+PIECE_R+2);
+      ctx.font='bold 8px "PingFang SC"';ctx.fillStyle=ok.color;ctx.fillText('原'+ok.name,x,y+PIECE_R+2);
     }
   });
 }
@@ -752,16 +1012,12 @@ function sfxRevive(){playTone(500,.06,'sine',.08);setTimeout(()=>playTone(700,.0
 function sfxOccupy(){playTone(440,.1,'triangle',.15);setTimeout(()=>playTone(554,.1,'triangle',.15),100);setTimeout(()=>playTone(660,.15,'triangle',.18),200);}
 function sfxTimeout(){playTone(200,.2,'sawtooth',.12);setTimeout(()=>playTone(150,.3,'sawtooth',.1),150);}
 function sfxGameOver(){playTone(440,.2,'triangle',.15);setTimeout(()=>playTone(330,.2,'triangle',.12),200);setTimeout(()=>playTone(262,.4,'triangle',.15),400);}
-
-// BGM：古风五声音阶循环
 let bgmNodes=[],bgmTimeout=null;
 function startBGM(){
   if(!audioCtx||!bgmOn)return;
   stopBGM();
-  // 古风五声音阶：宫商角徵羽 C D E G A (262,294,330,392,440)
   const scale=[262,294,330,392,440,523,587,659,784,880];
-  // 悠扬的古风旋律
-  const pattern=[0,2,3,5,7,5,3,2, 6,5,3,2,0,2,3,5, 7,8,7,5,3,5,3,2, 4,5,3,2,0];
+  const pattern=[0,2,3,5,7,5,3,2,6,5,3,2,0,2,3,5,7,8,7,5,3,5,3,2,4,5,3,2,0];
   let i=0;
   function note(){
     if(!bgmOn||!audioCtx)return;
@@ -772,86 +1028,110 @@ function startBGM(){
     g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+.5);
     o.connect(g);g.connect(audioCtx.destination);
     o.start();o.stop(audioCtx.currentTime+.5);
-    bgmNodes.push(o,g);
-    i++;
-    bgmTimeout=setTimeout(note,550);
+    bgmNodes.push(o,g);i++;bgmTimeout=setTimeout(note,550);
   }
-  // 低音 drone
   const drone=audioCtx.createOscillator(),dg=audioCtx.createGain();
   drone.type='sine';drone.frequency.value=131;
   dg.gain.value=0.04;drone.connect(dg);dg.connect(audioCtx.destination);
-  drone.start();bgmNodes.push(drone,dg);
-  note();
+  drone.start();bgmNodes.push(drone,dg);note();
 }
 function stopBGM(){
   if(bgmTimeout){clearTimeout(bgmTimeout);bgmTimeout=null;}
   bgmNodes.forEach(n=>{try{n.stop();}catch(e){}});bgmNodes=[];
 }
 function toggleMusic(){
-  initAudio();bgmOn=!bgmOn;
+  initAudio();bgmOn=!bgmOn;sfxOn=bgmOn;
+  const t=bgmOn?'🔊 音效开':'🔇 音效关';
   document.getElementById('btn-music').textContent=bgmOn?'🔊':'🔇';
-  if(bgmOn&&gameStarted&&!gameOver)startBGM();
-  else stopBGM();
+  document.getElementById('btn-music-m').textContent=t;
+  if(bgmOn&&gameStarted&&!gameOver)startBGM();else stopBGM();
 }
 
-// ==================== UI ====================
+// ==================== UI / 分界面切换 ====================
+function showTab(tab){
+  activeTab=tab;
+  ['board','status','log','more'].forEach(t=>{
+    const el=document.getElementById('page-'+t);
+    if(el)el.style.display=(t===tab)?'flex':'none';
+  });
+  document.querySelectorAll('#tabbar .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  if(tab==='board')requestAnimationFrame(layoutBoard);
+}
 function updateUI(){
-  document.getElementById('round-num').textContent=currentRound;
-  document.getElementById('total-rounds').textContent=totalRounds>0?totalRounds:'∞';
-  if(gameOver){document.getElementById('current-turn').textContent='游戏结束';document.getElementById('current-turn').style.background='#fecaca';}
-  else{
-    const pn=getCurName(),kid=turnOrder[currentPlayerIdx],k=KINGDOMS.find(kk=>kk.id===kid);
-    const isHuman=humanKingdoms.has(kid);
-    document.getElementById('current-turn').textContent=`${isHuman?'🎮':'🤖'} ${pn} ${isHuman?'(真人)':'(AI)'} 行棋`;
-    document.getElementById('current-turn').style.background=k?k.bg:'#fef3c7';
-  }
-  document.getElementById('kingdoms-list-left').innerHTML=LEFT_KINGDOMS.map(k=>renderKCard(k)).join('');
-  document.getElementById('kingdoms-list-right').innerHTML=RIGHT_KINGDOMS.map(k=>renderKCard(k)).join('');
+  const pn=getCurName(),kid=turnOrder[currentPlayerIdx],k=KINGDOMS.find(kk=>kk.id===kid);
+  const isHuman=humanKingdoms.has(kid);
+  const turnTxt=gameOver?'🏁 游戏结束':`${isHuman?'🎮':'🤖'} ${pn} ${isHuman?'(真人)':'(AI)'} 行棋`;
+  const bg=gameOver?'#fecaca':(k?k.bg:'#fef3c7');
+  [['current-turn',turnTxt],['turn-desktop',turnTxt],['turn-mobile',turnTxt]].forEach(([id,t])=>{
+    const el=document.getElementById(id);if(el){el.textContent=t;el.style.background=bg;}
+  });
+  [['round-num',currentRound],['round-num-d',currentRound],['round-num-m',currentRound],
+   ['total-rounds',totalRounds>0?totalRounds:'∞'],['total-rounds-d',totalRounds>0?totalRounds:'∞'],['total-rounds-m',totalRounds>0?totalRounds:'∞']]
+   .forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
+  const pct=totalRounds>0?Math.min(100,Math.round(currentRound/totalRounds*100)):0;
+  ['round-progress-d','round-progress-m'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width=pct+'%';});
+  document.getElementById('kingdoms-list-left').innerHTML=LEFT_KINGDOMS.map(x=>renderKCard(x,false)).join('');
+  document.getElementById('kingdoms-list-right').innerHTML=RIGHT_KINGDOMS.map(x=>renderKCard(x,false)).join('');
+  document.getElementById('kingdoms-mobile').innerHTML=KINGDOMS.map(x=>renderKCard(x,true)).join('');
   updateTimerDisplay();
 }
 function updateSelInfo(){
   const i=document.getElementById('selected-info');
   if(selectedPiece){
     const k=KINGDOMS[kIdx(selectedPiece.kingdom)];
-    i.textContent=`选中: ${k.name} ${PIECE_LABEL[selectedPiece.type]} (${COLS[selectedPiece.col]}${selectedPiece.row+1})`;
-  }else i.textContent='';
+    i.textContent=`选中：${k.name} ${PIECE_LABEL[selectedPiece.type]} (${COLS[selectedPiece.col]}${selectedPiece.row+1}) · 绿色为可走位置`;
+  }else i.textContent=gameStarted?'点己方棋子选中，再点绿色位置落子':'';
 }
 function log(msg){
-  const la=document.getElementById('log-area');
-  const e=document.createElement('div');e.className='log-entry';e.textContent=`[${currentRound}-${getCurName()}] ${msg}`;
-  la.prepend(e);if(la.children.length>60)la.removeChild(la.lastChild);
+  const entry=`[${currentRound}-${getCurName()}] ${msg}`;
+  ['log-area','log-preview'].forEach(id=>{
+    const la=document.getElementById(id);
+    const e=document.createElement('div');e.className='log-entry';e.textContent=entry;
+    la.prepend(e);if(la.children.length>60)la.removeChild(la.lastChild);
+  });
 }
-function toggleLog(){
-  const la=document.getElementById('log-area');
-  la.style.display=la.style.display==='none'?'block':'none';
-}
-function showRules(){
-  document.getElementById('rules-overlay').style.display='flex';
-}
+function showRules(){document.getElementById('rules-overlay').style.display='flex';}
 
 // ==================== 游戏控制 ====================
+function applyPreset(name){
+  const ids=PRESETS[name]||PRESETS.solo;
+  document.querySelectorAll('#preset-row .preset-btn').forEach(b=>b.classList.toggle('active',b.dataset.preset===name));
+  document.querySelectorAll('#player-select .player-option').forEach(o=>{
+    const on=ids.includes(o.dataset.id);
+    o.dataset.mode=on?'human':'ai';
+    o.classList.toggle('selected',on);
+    const k=KINGDOMS[kIdx(o.dataset.id)];
+    o.style.borderColor=on?k.color:'#ddd';
+    o.style.background=on?'#f0fdf4':'#f5f5f5';
+    o.style.color=on?k.color:'#aaa';
+    o.innerHTML=`${k.name}<small>${on?'🎮 真人':'🤖 AI'}</small>`;
+  });
+}
 function startGame(){
   totalRounds=parseInt(document.getElementById('round-input').value);
   moveTime=parseInt(document.getElementById('movetime-input').value);
   if(isNaN(totalRounds)||totalRounds<1||totalRounds>1000){alert('总回合数请输入 1-1000 之间的整数！');return;}
   if(isNaN(moveTime)||moveTime<1||moveTime>1000){alert('步时请输入 1-1000 之间的整数（秒）！');return;}
   aiDifficulty=parseInt(document.getElementById('difficulty-select').value);
-  // 收集真人操作势力
   humanKingdoms=new Set();
   document.querySelectorAll('#player-select .player-option').forEach(o=>{
     if(o.dataset.mode==='human')humanKingdoms.add(o.dataset.id);
   });
   if(humanKingdoms.size===0){alert('请至少选择一个真人操作势力！');return;}
-  playerKingdom=[...humanKingdoms][0]; // 用于日志等显示
+  playerKingdom=[...humanKingdoms][0];
   document.getElementById('setup-overlay').style.display='none';
-  document.getElementById('game-container').style.display='flex';
+  document.getElementById('game-shell').style.display='flex';
   pieces=makePieces();currentRound=1;turnOrder=makeTurnOrder(1);currentPlayerIdx=0;
   eliminated=new Set();capturedPalaces={};
   selectedPiece=null;validMoves=[];moveHistory=[];gameOver=false;gameStarted=true;
   document.getElementById('log-area').innerHTML='';
+  document.getElementById('log-preview').innerHTML='';
   const humanNames=[...humanKingdoms].map(id=>K_NAMES[kIdx(id)]).join('、');
-  log(`游戏开始！真人势力：${humanNames}，步时${moveTime>0?moveTime+'秒':'不限时'}，回合${totalRounds>0?totalRounds:'不限'}，AI 难度${['初级','中级','高级'][aiDifficulty-1]}。`);
+  log(`游戏开始！真人势力：${humanNames}，步时${moveTime}秒，回合${totalRounds}，AI 难度${['初级','中级','高级'][aiDifficulty-1]}。`);
   initAudio();if(bgmOn)startBGM();
+  showTab('board');
+  setViewMode(window.innerWidth>=980?'full':'part',playerKingdom);
+  requestAnimationFrame(layoutBoard);
   updateUI();setupTurn();
 }
 function newGame(){
@@ -861,7 +1141,6 @@ function newGame(){
   selectedPiece=null;validMoves=[];moveHistory=[];
   document.getElementById('ai-thinking').style.display='none';
   document.getElementById('setup-overlay').style.display='flex';
-  document.getElementById('game-container').style.display='none';
   document.getElementById('result-overlay').style.display='none';
   document.getElementById('current-turn').textContent='等待开始...';
   document.getElementById('timer-display').textContent='--:--';
@@ -872,37 +1151,60 @@ function newGame(){
 // ==================== 初始化 ====================
 (function init(){
   const ps=document.getElementById('player-select');
-  KINGDOMS.forEach((k,i)=>{
-    const o=document.createElement('span');
-    o.className='player-option selected'; // 默认全部真人
-    o.style.cssText=`display:inline-flex;align-items:center;gap:4px;margin:2px;padding:6px 10px;border:2px solid ${k.color};border-radius:8px;cursor:pointer;font-size:13px;background:#f0fdf4;color:${k.color};font-weight:bold;`;
-    o.innerHTML=`${k.name} <span style="font-size:11px;">🎮</span>`;
-    o.dataset.id=k.id;o.dataset.mode='human';
+  KINGDOMS.forEach(k=>{
+    const o=document.createElement('div');
+    o.className='player-option';
+    o.dataset.id=k.id;o.dataset.mode='ai';
     o.onclick=function(){
-      if(this.dataset.mode==='human'){
-        this.dataset.mode='ai';this.style.background='#f5f5f5';this.style.color='#aaa';
-        this.innerHTML=`${k.name} <span style="font-size:11px;">🤖</span>`;
-        this.classList.remove('selected');
-      }else{
-        this.dataset.mode='human';this.style.background='#f0fdf4';this.style.color=k.color;
-        this.innerHTML=`${k.name} <span style="font-size:11px;">🎮</span>`;
-        this.classList.add('selected');
-      }
+      const on=this.dataset.mode!=='human';
+      this.dataset.mode=on?'human':'ai';
+      this.classList.toggle('selected',on);
+      this.style.borderColor=on?k.color:'#ddd';
+      this.style.background=on?'#f0fdf4':'#f5f5f5';
+      this.style.color=on?k.color:'#aaa';
+      this.innerHTML=`${k.name}<small>${on?'🎮 真人':'🤖 AI'}</small>`;
+      document.querySelectorAll('#preset-row .preset-btn').forEach(b=>b.classList.remove('active'));
     };
     ps.appendChild(o);
   });
-  humanKingdoms=new Set(KINGDOMS.map(k=>k.id)); // 初始全部真人
-  playerKingdom='qin';
-  drawBoard();updateUI();
-  log('欢迎！点击势力卡片切换 🎮真人 / 🤖AI，默认全部真人。');
+  applyPreset('solo');
+
+  // 分区域快捷导航
+  const rb=document.getElementById('region-bar');
+  KINGDOMS.forEach(k=>{
+    const c=document.createElement('button');
+    c.className='region-chip';c.dataset.kid=k.id;
+    c.innerHTML=`<span class="dot" style="background:${k.color}"></span>${k.name}区`;
+    c.onclick=()=>focusKingdom(k.id,true);
+    rb.appendChild(c);
+  });
+  document.querySelectorAll('#view-seg .seg-btn').forEach(b=>{
+    b.onclick=()=>setViewMode(b.dataset.view,activeFocus||playerKingdom);
+  });
+  document.querySelectorAll('#tabbar .tab').forEach(b=>{
+    b.onclick=()=>showTab(b.dataset.tab);
+  });
+  document.querySelectorAll('#kingdoms-mobile').forEach(()=>{});
+  document.getElementById('kingdoms-mobile').addEventListener('click',e=>{
+    const card=e.target.closest('.kingdom-card');
+    if(card){
+      const idx=[...card.parentNode.children].indexOf(card);
+      focusKingdom(KINGDOMS[idx].id,true);
+    }
+  });
+  document.getElementById('kingdoms-list-left').addEventListener('click',e=>{
+    const card=e.target.closest('.kingdom-card');
+    if(card)focusKingdom(LEFT_KINGDOMS[[...card.parentNode.children].indexOf(card)].id,false);
+  });
+  document.getElementById('kingdoms-list-right').addEventListener('click',e=>{
+    const card=e.target.closest('.kingdom-card');
+    if(card)focusKingdom(RIGHT_KINGDOMS[[...card.parentNode.children].indexOf(card)].id,false);
+  });
+  window.addEventListener('resize',layoutBoard);
+  window.addEventListener('orientationchange',()=>setTimeout(layoutBoard,200));
+  layoutBoard();drawBoard();updateUI();
+  log('欢迎！先选对局模式，再点「开始游戏」。');
 })();
 </script>
-<div class="overlay" id="result-overlay" style="display:none;">
-  <div class="dialog">
-    <h3 id="result-title">🏆 游戏结束</h3>
-    <div id="result-body"></div>
-    <button class="btn btn-primary" style="margin-top:16px;padding:10px 40px;font-size:16px;" onclick="newGame()">🔄 再来一局</button>
-  </div>
-</div>
 </body>
 </html>
