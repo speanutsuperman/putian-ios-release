@@ -1,27 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成《战国争霸棋》iOS App 图标（全部尺寸，RGB 无透明通道，符合 App Store 要求）。
+"""生成《战国争霸棋》iOS App 图标（全部 18 种尺寸，8-bit RGB，无透明通道）。
 
-用法（Mac 终端）：
-    cd <本脚本所在目录>
+设计：青铜方鼎「问鼎中原」+ 鎏金棋盘格 + 朱砂宝石 + 战国云雷纹（1024 主图 icon_master.png）。
+
+用法：
     python3 generate_icons.py
 
-只使用 Python 标准库，无需 pip 安装任何依赖。
-如需换成自己的图标，直接把 1024x1024 的 PNG 覆盖写入
-ZhanguoChess/ZhanguoChess/Assets.xcassets/AppIcon.appiconset/Icon-1024.png，
-再配合其他尺寸即可（也可让设计师按 Contents.json 中的尺寸表导出）。
+仅使用 Python 标准库，无需 Pillow 或任何 pip 依赖：
+从同目录 icon_master.png 解码像素，按面积平均（box filter）缩放到每种尺寸，
+再以 8-bit RGB PNG 写回 AppIcon.appiconset，完全符合 App Store 图标规范。
 """
 
 import json
-import math
 import os
 import struct
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# 同时兼容两种目录布局：
-#   1. GitHub 仓库 zhanguo/ 下的单层结构：ZhanguoChess/Assets.xcassets/AppIcon.appiconset
-#   2. 本地 outputs/ios 下的双层结构：ZhanguoChess/ZhanguoChess/Assets.xcassets/AppIcon.appiconset
+MASTER = os.path.join(HERE, "icon_master.png")
+
 ICONSET = None
 for _rel in (
     ("ZhanguoChess", "Assets.xcassets", "AppIcon.appiconset"),
@@ -32,122 +30,114 @@ for _rel in (
         ICONSET = _candidate
         break
 if ICONSET is None:
-    raise SystemExit("未找到 AppIcon.appiconset/Contents.json，请检查工程目录结构")
-
-# “王”字点阵（11 列 x 9 行）
-WANG_BITMAP = [
-    "00000000000",
-    "11111111111",
-    "00000100000",
-    "00000100000",
-    "01111111110",
-    "00000100000",
-    "00000100000",
-    "11111111111",
-    "00000000000",
-]
+    raise SystemExit("AppIcon.appiconset/Contents.json not found")
 
 
-def mix(c1, c2, t):
-    return tuple(int(a + (b - a) * t) for a, b in zip(c1, c2))
+def paeth(a, b, c):
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    if pb <= pc:
+        return b
+    return c
 
 
-def render_rgb(size):
-    """按归一化矢量坐标渲染图标，返回 RGB 字节串。"""
-    ss = 1 if size >= 300 else 3  # 小尺寸 3x 超采样抗锯齿
-    big = size * ss
-    buf = bytearray(big * big * 3)
+def read_png_rgb(path):
+    """解码 8-bit RGB / RGBA 非隔行 PNG，返回 (width, height, rgb_bytes)。"""
+    with open(path, "rb") as f:
+        data = f.read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG file: " + path)
 
-    bg_top = (246, 232, 200)
-    bg_bot = (224, 193, 126)
-    line_col = (139, 105, 20)
-    gold = (196, 154, 60)
-    red = (220, 38, 38)
-    dark_red = (140, 24, 24)
-    white = (255, 250, 240)
+    pos = 8
+    width = height = bit_depth = color_type = interlace = None
+    idat = bytearray()
+    while pos < len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        tag = data[pos + 4:pos + 8]
+        chunk = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if tag == b"IHDR":
+            width, height, bit_depth, color_type, comp, filt, interlace = struct.unpack(
+                ">IIBBBBB", chunk
+            )
+        elif tag == b"IDAT":
+            idat.extend(chunk)
+        elif tag == b"IEND":
+            break
+    if bit_depth != 8 or color_type not in (2, 6) or interlace != 0:
+        raise ValueError("need 8-bit non-interlaced RGB/RGBA PNG")
 
-    cx = cy = big / 2.0
-    radius = big * 0.315
-    border = big * 0.018
+    channels = 3 if color_type == 2 else 4
+    stride = width * channels
+    raw = zlib.decompress(bytes(idat))
+    out = bytearray(height * stride)
+    prev = bytearray(stride)
+    p = 0
+    for y in range(height):
+        ftype = raw[p]
+        p += 1
+        line = bytearray(raw[p:p + stride])
+        p += stride
+        if ftype == 1:
+            for i in range(channels, stride):
+                line[i] = (line[i] + line[i - channels]) & 0xFF
+        elif ftype == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 0xFF
+        elif ftype == 3:
+            for i in range(stride):
+                a = line[i - channels] if i >= channels else 0
+                line[i] = (line[i] + ((a + prev[i]) >> 1)) & 0xFF
+        elif ftype == 4:
+            for i in range(stride):
+                a = line[i - channels] if i >= channels else 0
+                b = prev[i]
+                c = prev[i - channels] if i >= channels else 0
+                line[i] = (line[i] + paeth(a, b, c)) & 0xFF
+        elif ftype != 0:
+            raise ValueError("unsupported PNG filter: %d" % ftype)
+        out[y * stride:(y + 1) * stride] = line
+        prev = line
 
-    # 棋盘网格归一化范围
-    grid_lo, grid_hi = 0.13, 0.87
-    grid_lines = 8
-    grid_w = max(1.0, big * 0.006)
+    if channels == 3:
+        return width, height, bytes(out)
+    rgb = bytearray(width * height * 3)
+    for i in range(width * height):
+        rgb[i * 3:i * 3 + 3] = out[i * 4:i * 4 + 3]
+    return width, height, bytes(rgb)
 
-    # “王”字区域
-    gw = big * 0.34
-    gh = gw * (len(WANG_BITMAP) / 11.0)
-    gx0, gy0 = cx - gw / 2, cy - gh / 2
-    cell_w, cell_h = gw / 11.0, gh / len(WANG_BITMAP)
 
-    for y in range(big):
-        ny = y / big
-        base = mix(bg_top, bg_bot, ny)
-        # 中心柔光
-        for x in range(big):
-            nx = x / big
-            r = mix(base, (255, 246, 224), 0.28 * (1 - min(1.0, math.hypot(nx - 0.5, ny - 0.42) * 1.4)))
-
-            # 外框金线
-            m = 0.035
-            if (m - 0.005 <= nx <= m + 0.005 or 1 - m - 0.005 <= nx <= 1 - m + 0.005) and (m <= ny <= 1 - m):
-                r = mix(r, gold, 0.9)
-            elif (m - 0.005 <= ny <= m + 0.005 or 1 - m - 0.005 <= ny <= 1 - m + 0.005) and (m <= nx <= 1 - m):
-                r = mix(r, gold, 0.9)
-
-            # 棋盘网格（中央棋子会盖住）
-            for k in range(grid_lines + 1):
-                p = grid_lo + (grid_hi - grid_lo) * k / grid_lines
-                if abs(nx - p) * big <= grid_w or abs(ny - p) * big <= grid_w:
-                    if grid_lo <= nx <= grid_hi and grid_lo <= ny <= grid_hi:
-                        r = mix(r, line_col, 0.35)
-                        break
-
-            # 中央红色棋子
-            d = math.hypot(x - cx, y - cy)
-            if d <= radius:
-                if d >= radius - border:
-                    r = dark_red
-                elif d <= radius * 0.82:
-                    r = mix(red, (255, 110, 90), 0.18 * max(0.0, 1 - math.hypot(nx - 0.40, ny - 0.34) * 3))
-                else:
-                    r = red
-
-                # 白色内环
-                if abs(d - radius * 0.78) <= big * 0.004:
-                    r = mix(r, white, 0.65)
-
-                # “王”字
-                col = int((x - gx0) / cell_w)
-                row = int((y - gy0) / cell_h)
-                if 0 <= row < len(WANG_BITMAP) and 0 <= col < 11 and WANG_BITMAP[row][col] == "1":
-                    r = white
-
-            idx = (y * big + x) * 3
-            buf[idx] = r[0]
-            buf[idx + 1] = r[1]
-            buf[idx + 2] = r[2]
-
-    if ss == 1:
-        return bytes(buf)
-
-    # 下采样
-    out = bytearray(size * size * 3)
-    n = ss * ss
-    for y in range(size):
-        for x in range(size):
-            acc = [0, 0, 0]
-            for dy in range(ss):
-                for dx in range(ss):
-                    i = ((y * ss + dy) * big + (x * ss + dx)) * 3
-                    acc[0] += buf[i]
-                    acc[1] += buf[i + 1]
-                    acc[2] += buf[i + 2]
-            o = (y * size + x) * 3
-            out[o] = acc[0] // n
-            out[o + 1] = acc[1] // n
-            out[o + 2] = acc[2] // n
+def resize_box(src_w, src_h, src, dst_size):
+    """面积平均缩放（适合任意缩小比例，抗锯齿且不引入外部依赖）。"""
+    out = bytearray(dst_size * dst_size * 3)
+    sx = src_w / float(dst_size)
+    sy = src_h / float(dst_size)
+    for dy in range(dst_size):
+        y0, y1 = dy * sy, (dy + 1) * sy
+        iy0, iy1 = int(y0), min(src_h, int(y1) + 1)
+        wy = [max(0.0, min(i + 1.0, y1) - max(i, y0)) for i in range(iy0, iy1)]
+        sy_sum = sum(wy)
+        for dx in range(dst_size):
+            x0, x1 = dx * sx, (dx + 1) * sx
+            ix0, ix1 = int(x0), min(src_w, int(x1) + 1)
+            wx = [max(0.0, min(i + 1.0, x1) - max(i, x0)) for i in range(ix0, ix1)]
+            sx_sum = sum(wx)
+            r = g = b = 0.0
+            for j, iy in enumerate(range(iy0, iy1)):
+                wyj = wy[j] / sy_sum
+                row = iy * src_w * 3
+                for i, ix in enumerate(range(ix0, ix1)):
+                    w = wx[i] / sx_sum * wyj
+                    k = row + ix * 3
+                    r += src[k] * w
+                    g += src[k + 1] * w
+                    b += src[k + 2] * w
+            o = (dy * dst_size + dx) * 3
+            out[o] = int(r + 0.5)
+            out[o + 1] = int(g + 0.5)
+            out[o + 2] = int(b + 0.5)
     return bytes(out)
 
 
@@ -162,7 +152,7 @@ def png_chunk(tag, data):
 
 def write_png(path, size, rgb):
     raw = b"".join(b"\x00" + rgb[y * size * 3:(y + 1) * size * 3] for y in range(size))
-    ihdr = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)  # 8-bit RGB, 无 alpha
+    ihdr = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)  # 8-bit RGB, no alpha
     data = (
         b"\x89PNG\r\n\x1a\n"
         + png_chunk(b"IHDR", ihdr)
@@ -174,24 +164,26 @@ def write_png(path, size, rgb):
 
 
 def main():
-    contents_path = os.path.join(ICONSET, "Contents.json")
-    with open(contents_path, "r", encoding="utf-8") as f:
+    if not os.path.isfile(MASTER):
+        raise SystemExit("icon_master.png not found next to generate_icons.py")
+    sw, sh, src = read_png_rgb(MASTER)
+    with open(os.path.join(ICONSET, "Contents.json"), "r", encoding="utf-8") as f:
         contents = json.load(f)
 
     cache = {}
     for item in contents["images"]:
         w_str, h_str = item["size"].split("x")
         scale = float(item["scale"].rstrip("x"))
-        # App Icon 实际像素 = size * scale（如 83.5x83.5 @2x = 167x167，60x60 @3x = 180x180）
+        # App Icon 实际像素 = size * scale（如 83.5 @2x -> 167, 60 @3x -> 180）
         px = int(round(float(w_str) * scale))
-        assert w_str == h_str, "App 图标必须为正方形"
+        assert w_str == h_str, "App icons must be square"
         if px not in cache:
-            cache[px] = render_rgb(px)
+            cache[px] = src if px == sw else resize_box(sw, sh, src, px)
         out_path = os.path.join(ICONSET, item["filename"])
         write_png(out_path, px, cache[px])
         print("generated %-16s %4dx%-4d" % (item["filename"], px, px))
 
-    print("\n完成：共生成 %d 个图标文件（RGB，无透明通道）。" % len(contents["images"]))
+    print("\nDone: %d RGB icons (no alpha) from icon_master.png." % len(contents["images"]))
 
 
 if __name__ == "__main__":
