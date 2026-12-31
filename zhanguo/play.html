@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>战国争霸棋</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","SimSun",serif;
+  background:linear-gradient(160deg,#f6e8cb,#e8d5a3,#f2dfb8);
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button{font-family:inherit;touch-action:manipulation}
+
+/* ================= 弹层 / 开局设置 ================= */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;
+  display:flex;justify-content:center;align-items:center;
+  padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+  overflow-y:auto;
+}
+.dialog{
+  background:#fff9f0;padding:18px 16px;border-radius:16px;text-align:center;
+  box-shadow:0 8px 40px rgba(0,0,0,.4);max-width:460px;width:100%;
+  max-height:calc(100vh - 24px);overflow-y:auto;
+}
+.dialog h3{color:#5c3d0e;margin-bottom:10px;font-size:20px}
+.dialog label{display:block;margin:10px 0 5px;color:#5c3d0e;font-weight:bold;font-size:13px;text-align:left}
+.preset-row{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:8px 0 12px}
+.preset-btn{
+  padding:10px 6px;border:2px solid #d4a84b;border-radius:9px;background:#fff;
+  color:#5c3d0e;font-size:13px;font-weight:bold;cursor:pointer;min-height:42px;
+}
+.preset-btn.active{background:#d4a84b;color:#fff;border-color:#8b6914}
+.preset-btn small{display:block;font-size:10px;font-weight:normal;opacity:.85;margin-top:2px}
+#player-select{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.player-option{
+  padding:9px 2px;border:2px solid #ddd;border-radius:9px;cursor:pointer;
+  font-size:14px;font-weight:bold;background:#f5f5f5;color:#999;min-height:44px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;
+}
+.player-option small{font-size:10px;font-weight:normal;margin-top:2px}
+.player-option.selected{border-color:#d4a84b;background:#f0fdf4}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.form-cell{
+  background:#faf5eb;border:1px solid #e0d0b0;border-radius:8px;padding:6px 4px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.form-cell span{font-size:11px;color:#8b6914;font-weight:bold}
+.dialog select,.dialog input{
+  width:100%;padding:7px 4px;font-size:14px;border-radius:6px;
+  border:1.5px solid #d4a84b;background:#fff;color:#5c3d0e;text-align:center;
+}
+.btn{
+  padding:10px 12px;border-radius:8px;border:2px solid #8b6914;cursor:pointer;
+  font-size:14px;font-weight:bold;background:#fef3c7;color:#5c3d0e;text-align:center;
+  min-height:44px;
+}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:#d4a84b;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-block{width:100%;display:block;margin-top:10px;font-size:16px;padding:12px}
+.rules-body{text-align:left;font-size:12.5px;color:#5c3d0e;line-height:1.7;
+  max-height:56vh;overflow-y:auto;margin-top:10px;padding:10px;
+  background:#fef9c3;border-radius:8px;border:1px solid #d4a84b}
+
+/* ================= 主框架 ================= */
+#game-shell{display:flex;flex-direction:column;height:100%;width:100%;max-width:1400px;margin:0 auto}
+.hud{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;
+  background:#fff9f0;border-bottom:2px solid #8b6914;padding:7px 10px;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:10;
+}
+.hud-turn{
+  flex:1;min-width:0;text-align:center;font-size:14px;font-weight:bold;
+  padding:7px 6px;background:#fef3c7;border:1.5px solid #d4a84b;border-radius:8px;
+  color:#5c3d0e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hud-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#timer-display{font-size:17px;font-weight:bold;color:#d4380d;min-width:48px;text-align:center}
+.hud-meta{font-size:11px;color:#8b6914;line-height:1.3;text-align:center;white-space:nowrap}
+.hud-meta b{display:block;font-size:14px;color:#5c3d0e}
+
+.main-area{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.center-area{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.tab-page{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:8px}
+.tab-page[style*="display:none"]{display:none}
+
+/* 顶部视图切换条 */
+.view-bar{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-bottom:6px}
+.seg{display:flex;background:#e8d5a3;border-radius:9px;padding:2px;flex:1}
+.seg-btn{
+  flex:1;border:none;background:transparent;padding:8px 4px;border-radius:7px;
+  font-size:13px;font-weight:bold;color:#5c3d0e;min-height:36px;cursor:pointer;
+}
+.seg-btn.active{background:#fff9f0;box-shadow:0 1px 4px rgba(0,0,0,.18);color:#8b6914}
+.view-actions{display:flex;gap:4px}
+.mini-btn{
+  min-width:34px;height:36px;padding:0 6px;border:1.5px solid #8b6914;
+  background:#fff9f0;color:#5c3d0e;border-radius:8px;font-size:14px;font-weight:bold;cursor:pointer;
+}
+.region-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:0 0 auto;padding-bottom:6px}
+.region-chip{
+  display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 2px;
+  border:1.5px solid #d4a84b;border-radius:16px;background:#fff9f0;
+  font-size:11.5px;font-weight:bold;color:#5c3d0e;cursor:pointer;min-height:30px;
+}
+.region-chip .dot{width:10px;height:10px;border-radius:50%;border:1px solid #333}
+.region-chip.active{background:#d4a84b;color:#fff;border-color:#8b6914}
+
+/* 棋盘视口：手势缩放/拖拽 */
+#board-viewport{
+  flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  background:#c8a45c;border:2px solid #8b6914;border-radius:10px;
+  box-shadow:0 3px 14px rgba(0,0,0,.25);overflow:hidden;
+}
+#board{display:block;touch-action:none;cursor:pointer}
+.selected-bar{
+  flex:0 0 auto;min-height:26px;text-align:center;font-size:12px;
+  color:#8b6914;padding:4px 2px 0;
+}
+
+/* 分界面：战况 / 日志 / 更多 */
+.sub-title{
+  font-size:15px;color:#5c3d0e;font-weight:bold;margin:2px 0 8px;
+  border-bottom:2px solid #d4a84b;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;
+}
+.sub-title small{font-size:11px;color:#8b6914;font-weight:normal}
+.card{
+  background:#fff9f0;border:1.5px solid #e0d0b0;border-radius:10px;
+  padding:10px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.06);
+}
+.kingdoms-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.kingdom-card{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:9px 8px;
+  border-radius:9px;border:1.5px solid #e0d0b0;background:#fffdf8;
+  cursor:pointer;min-height:64px;align-content:center;
+}
+.kingdom-card:active{background:#fef3c7}
+.kingdom-card.kingdom-elim{opacity:.45;text-decoration:line-through}
+.kingdom-card.kingdom-player{border:2px solid #d4a84b;background:#fef9c3}
+.kingdom-card.kingdom-current{box-shadow:0 0 0 2px #d4380d inset}
+.kingdom-dot{width:15px;height:15px;border-radius:50%;border:1.5px solid #333;flex-shrink:0}
+.kingdom-name{font-weight:bold;font-size:14px}
+.kingdom-meta{font-size:11px;color:#8b6914;width:100%;display:flex;justify-content:space-between}
+.kingdom-score{color:#8b6914;font-weight:bold;margin-left:auto;font-size:12px}
+.turn-banner{
+  text-align:center;font-size:16px;font-weight:bold;padding:10px;
+  background:#fef3c7;border:2px solid #d4a84b;border-radius:10px;margin-bottom:8px;color:#5c3d0e;
+}
+.round-line{text-align:center;font-size:12px;color:#8b6914;margin:4px 0 10px}
+.progress-bar{height:8px;background:#e8d5a3;border-radius:5px;overflow:hidden;margin-top:5px}
+.progress-bar i{display:block;height:100%;background:#d4a84b}
+#log-area{max-height:none;font-size:12px}
+.log-entry{padding:6px 2px;border-bottom:1px dotted #e8d5a3;line-height:1.5;color:#5c3d0e}
+.more-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.more-grid .btn{min-height:52px}
+.hint{font-size:11.5px;color:#8b6914;line-height:1.7;padding:10px;background:#faf5eb;border-radius:8px;margin-top:10px}
+
+/* 底部标签栏 */
+.tabbar{
+  flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);
+  background:#fff9f0;border-top:2px solid #8b6914;padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+  z-index:10;box-shadow:0 -2px 8px rgba(0,0,0,.1);
+}
+.tab{
+  border:none;background:transparent;padding:7px 2px;border-radius:8px;
+  color:#8b6914;font-size:12px;font-weight:bold;display:flex;
+  flex-direction:column;align-items:center;gap:2px;min-height:48px;cursor:pointer;
+}
+.tab .ico{font-size:19px;line-height:1}
+.tab.active{background:#fef3c7;color:#5c3d0e}
+.side-panel{display:none}
+
+/* iPhone 横屏：压缩工具栏，尽量给棋盘留高度 */
+@media (max-height:500px) and (min-width:600px) {
+  .hud{padding:4px 8px}
+  .view-bar{margin-bottom:3px}
+  .region-bar{display:flex;gap:4px;overflow-x:auto;padding-bottom:3px}
+  .region-chip{flex:0 0 auto;padding:4px 8px;min-height:26px}
+  .tab{min-height:38px;padding:3px 2px}
+  .tab .ico{font-size:15px}
+  .selected-bar{min-height:18px;padding-top:1px;font-size:11px}
+}
+
+/* 大屏（iPad 横屏 / 桌面）：恢复左-棋盘-右三栏，全部信息常显 */
+@media (min-width: 980px) {
+  body{padding:0}
+  #game-shell{height:100vh;max-width:none}
+  .hud{display:none}
+  .tabbar{display:none}
+  .main-area{flex-direction:row;gap:10px;padding:10px;align-items:stretch}
+  .side-panel{
+    display:block;flex:0 0 236px;width:236px;background:#fff9f0;
+    border:2px solid #8b6914;border-radius:12px;padding:10px;overflow-y:auto;
+    font-size:13px;box-shadow:0 4px 20px rgba(0,0,0,.2);
+  }
+  .side-panel h3{text-align:center;font-size:16px;margin-bottom:8px;color:#5c3d0e;border-bottom:2px solid #d4a84b;padding-bottom:6px}
+  .center-area{flex:1 1 auto}
+  .tab-page#page-board{padding:0}
+  .view-bar,.region-bar{display:none}
+  .kingdom-card{margin-bottom:5px;min-height:auto}
+  .btn-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .btn-row .btn{flex:1;min-width:60px;font-size:12px;min-height:38px;padding:6px}
+  #log-preview{max-height:calc(100vh - 300px);overflow-y:auto;font-size:11px}
+  .dialog{padding:24px}
+  .preset-row{grid-template-columns:repeat(4,1fr)}
+  #player-select{grid-template-columns:repeat(4,1fr)}
+}
+.ai-thinking{
+  position:fixed;bottom:calc(66px + env(safe-area-inset-bottom));right:14px;
+  background:rgba(0,0,0,.8);color:#ffd700;padding:7px 14px;border-radius:18px;
+  font-size:12px;z-index:90;display:none;pointer-events:none;
+}
+.result-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}
+.result-table th{background:#5c3d0e;color:#fff;padding:7px 3px}
+.result-table td{padding:7px 3px;border-bottom:1px solid #e0d0b0;text-align:center}
+.result-table tr:first-child td{background:#fef3c7;font-weight:bold}
+.result-table tr.elim-row td{color:#999}
+.result-medal{font-size:16px}
+.result-badge{padding:2px 6px;border-radius:4px;font-size:10px}
+.result-badge.human{background:#dcfce7;color:#166534}
+.result-badge.ai{background:#f0f0f0;color:#666}
+#result-overlay .dialog{max-width:520px}
+/* ================= 多语言选择器 ================= */
+.lang-picker{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 10px}
+.lang-picker label{font-size:12px;color:#8b6914;margin:0;font-weight:bold;white-space:nowrap}
+.lang-select{
+  max-width:220px;padding:7px 8px;font-size:13px;border:1.5px solid #d4a84b;
+  border-radius:8px;background:#fff;color:#5c3d0e;font-family:inherit;
+}
+.side-panel .lang-picker{margin:4px 0 8px}
+.side-panel .lang-select{width:100%;max-width:none;font-size:12px}
+body.lang-latin{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+body.lang-rtl .dialog,body.lang-rtl .rules-body,body.lang-rtl .hint{text-align:right}
+body.lang-rtl .form-cell,body.lang-rtl .lang-picker{direction:rtl}
+/* ================= 全球分享 · 邀请裂变 (WSC Global Share) ================= */
+.brand-sub{font-size:11px;letter-spacing:1px;color:#a07a2c;margin:-4px 0 8px;font-weight:bold}
+.brand-sub b{display:inline-block;background:#d4a84b;color:#fff;border-radius:4px;padding:1px 5px;letter-spacing:1.5px;margin-right:3px}
+.share-mini{background:#faf5eb;border:1px dashed #d4a84b;border-radius:10px;padding:8px;margin:8px 0 4px;text-align:left}
+.share-mini-row{display:flex;gap:6px;align-items:center;margin-top:6px}
+.share-mini-row:first-child{margin-top:0}
+.share-mini .btn{flex:0 0 auto;margin:0}
+.btn-mini{padding:6px 10px;font-size:12.5px;min-height:36px;border-radius:7px;white-space:nowrap}
+.share-chip{flex:1;text-align:center;font-weight:bold;font-size:14px;letter-spacing:1.5px;color:#5c3d0e;background:#fff;border:1.5px solid #d4a84b;border-radius:7px;padding:7px 4px;font-family:ui-monospace,Menlo,Consolas,monospace}
+#ref-input{flex:1;min-width:0;text-transform:uppercase;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;font-size:13px;padding:6px 4px}
+.share-tiny{font-size:11px;color:#8b6914;line-height:1.5;margin-top:5px;text-align:center}
+.share-tiny.ok{color:#1a7f37;font-weight:bold}
+.share-tiny.err{color:#c0392b;font-weight:bold}
+.ref-banner{display:none;background:linear-gradient(90deg,#fff3cd,#ffe9a8);border:1.5px solid #d4a84b;color:#7a4d00;font-size:12.5px;font-weight:bold;border-radius:9px;padding:8px 10px;margin:4px 0 8px;line-height:1.5}
+.share-hub{background:#faf5eb;border:1.5px solid #e0d0b0;border-radius:12px;padding:10px;margin:4px 0 10px}
+.share-hub .sub-title{margin:2px 0 8px}
+.share-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.share-stat{background:#fff;border:1px solid #e6d5ae;border-radius:8px;padding:6px 2px;text-align:center}
+.share-stat b{display:block;font-size:15px;color:#8b5a00;line-height:1.35}
+.share-stat span{font-size:10px;color:#8b6914}
+.share-code-row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.share-code{flex:1;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:bold;letter-spacing:2px;font-size:17px;color:#7a3b00;background:#fff;border:1.5px dashed #d4a84b;border-radius:8px;padding:8px 4px}
+.share-hub .more-grid{gap:6px}
+.share-hub .more-grid .btn{min-height:44px;font-size:13px;padding:8px 4px}
+.share-dialog{max-width:430px}
+.share-preview{background:#faf5eb;border:1px dashed #d4a84b;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.65;color:#5c3d0e;text-align:left;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow-y:auto;margin-bottom:6px}
+.poster-dialog{max-width:400px}
+.zg-toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,16px);background:rgba(40,26,8,.94);color:#ffe9b0;font-size:13px;font-weight:bold;padding:10px 16px;border-radius:22px;z-index:9999;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;max-width:86vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.zg-toast.show{opacity:1;transform:translate(-50%,0)}
+body.lang-rtl .share-preview,body.lang-rtl .share-mini{text-align:right}
+
+</style>
+</head>
+<body>
+
+<!-- ================= 开局设置（总入口） ================= -->
+<div class="overlay" id="setup-overlay">
+  <div class="dialog">
+    <div class="lang-picker"><label data-i18n="lang.label">🌐 语言</label><select class="lang-select" id="lang-select-setup"></select></div>
+    <h3 data-i18n="setup.title">🏯 战国争霸棋</h3>
+    <div class="brand-sub"><b>WSC</b> <span data-i18n="brand.sub">Warring States Chess · 简称 WSC</span></div>
+    <div class="ref-banner" id="ref-banner"></div>
+    <div class="share-mini" id="setup-share">
+      <div class="share-mini-row">
+        <span class="share-chip" id="setup-code-chip" title="WSC">WSC-XXXXXX</span>
+        <button class="btn btn-mini" onclick="openShareSheet('invite')" data-i18n="share.inviteBtn">📣 邀请好友</button>
+      </div>
+      <div class="share-mini-row">
+        <input id="ref-input" type="text" maxlength="10" placeholder="WSC-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn btn-mini" onclick="redeemCode()" data-i18n="share.redeemBtn">🎁 领取</button>
+      </div>
+      <div class="share-tiny" id="setup-redeem-msg"></div>
+    </div>
+
+    <label data-i18n="setup.modeLabel">快速对局模式（手机推荐「单人挑战」）</label>
+    <div class="preset-row" id="preset-row">
+      <button class="preset-btn active" data-preset="solo"><span data-i18n="setup.presetSolo">单人挑战</span><small data-i18n="setup.presetSoloSub">1 真人 + 7 AI</small></button>
+      <button class="preset-btn" data-preset="duo"><span data-i18n="setup.presetDuo">双人对战</span><small data-i18n="setup.presetDuoSub">2 真人 + 6 AI</small></button>
+      <button class="preset-btn" data-preset="four"><span data-i18n="setup.presetFour">四人同屏</span><small data-i18n="setup.presetFourSub">4 真人 + 4 AI</small></button>
+      <button class="preset-btn" data-preset="all"><span data-i18n="setup.presetAll">八国同屏</span><small data-i18n="setup.presetAllSub">8 真人轮流</small></button>
+    </div>
+    <label data-i18n="setup.controlLabel">各方控制方式（点击卡片切换 🎮真人 / 🤖AI）</label>
+    <div id="player-select"></div>
+    <div style="font-size:11px;color:#8b6914;margin-top:5px;" data-i18n="setup.colorLegend">🟢 绿色 = 真人操作 ｜ ⚪ 灰色 = AI 托管</div>
+    <div class="form-grid">
+      <div class="form-cell"><span data-i18n="setup.aiDifficulty">AI 难度</span>
+        <select id="difficulty-select">
+          <option value="1" data-i18n="setup.diff1">初级</option>
+          <option value="2" selected data-i18n="setup.diff2">中级</option>
+          <option value="3" data-i18n="setup.diff3">高级</option>
+        </select>
+      </div>
+      <div class="form-cell"><span data-i18n="setup.moveTime">单步限时(秒)</span>
+        <input type="number" id="movetime-input" value="20" min="1" max="1000">
+      </div>
+      <div class="form-cell"><span data-i18n="setup.totalRounds">总回合数</span>
+        <input type="number" id="round-input" value="30" min="1" max="1000">
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="startGame()" data-i18n="setup.start">⚔️ 开始游戏</button>
+    <button class="btn btn-block" onclick="showRules()" data-i18n="setup.rules">📜 规则说明</button>
+  </div>
+</div>
+
+<!-- ================= 游戏主界面 ================= -->
+<div id="game-shell" style="display:none;">
+  <header class="hud">
+    <div class="hud-turn" id="current-turn" data-i18n="hud.waiting">等待开始...</div>
+    <div class="hud-right">
+      <div class="hud-meta"><span data-i18n="hud.round">回合</span><b><span id="round-num">0</span>/<span id="total-rounds">30</span></b></div>
+      <div id="timer-display">--:--</div>
+    </div>
+  </header>
+
+  <div class="main-area">
+    <!-- 大屏左栏 -->
+    <aside class="side-panel" id="panel-left">
+      <div class="lang-picker"><label data-i18n="lang.label">🌐 语言</label><select class="lang-select" id="lang-select-side"></select></div>
+      <h3 data-i18n="side.status">🏯 战况</h3>
+      <div class="turn-banner" id="turn-desktop" data-i18n="hud.waiting">等待开始...</div>
+      <div style="text-align:center;font-size:12px;color:#8b6914;margin-bottom:8px;">
+        <span data-i18n="hud.round">回合</span> <span id="round-num-d">0</span> / <span id="total-rounds-d">30</span>
+        <div class="progress-bar"><i id="round-progress-d" style="width:0%"></i></div>
+      </div>
+      <div id="kingdoms-list-left"></div>
+      <div style="font-size:11px;color:#8b6914;margin-top:10px;text-align:center;"><span data-i18n="side.moveTime">步时</span> <span id="timer-desktop">--:--</span></div>
+    </aside>
+
+    <div class="center-area">
+      <!-- 分界面 1：棋盘（总览 / 局部） -->
+      <div class="tab-page" id="page-board">
+        <div class="view-bar">
+          <div class="seg" id="view-seg">
+            <button class="seg-btn active" data-view="full" data-i18n="view.full">全盘总览</button>
+            <button class="seg-btn" data-view="part" data-i18n="view.part">分区域</button>
+          </div>
+          <div class="view-actions">
+            <button class="mini-btn" onclick="zoomBy(1.35)" data-i18n-title="view.zoomIn" title="放大">＋</button>
+            <button class="mini-btn" onclick="zoomBy(1/1.35)" data-i18n-title="view.zoomOut" title="缩小">－</button>
+            <button class="mini-btn" onclick="resetCamera()" data-i18n-title="view.reset" title="复位">⟲</button>
+          </div>
+        </div>
+        <div class="region-bar" id="region-bar"></div>
+        <div id="board-viewport"><canvas id="board"></canvas></div>
+        <div class="selected-bar" id="selected-info"></div>
+      </div>
+
+      <!-- 分界面 2：战况与势力 -->
+      <div class="tab-page" id="page-status" style="display:none;">
+        <div class="sub-title"><span data-i18n="status.title">📊 战况总览</span> <small data-i18n="status.tapHint">点势力卡可跳转棋盘视角</small></div>
+        <div class="turn-banner" id="turn-mobile" data-i18n="hud.waiting">等待开始...</div>
+        <div class="round-line" id="round-line-m"></div>
+        <div class="progress-bar"><i id="round-progress-m" style="width:0%"></i></div>
+        <div class="kingdoms-grid" id="kingdoms-mobile"></div>
+        <div class="hint" data-i18n="status.hint">💡 王城数优先，同王城数比兵力分（兵1士1炮2马2相3车4）。吃掉敌方「王」即占领其王城并灭国。</div>
+      </div>
+
+      <!-- 分界面 3：日志 -->
+      <div class="tab-page" id="page-log" style="display:none;">
+        <div class="sub-title"><span data-i18n="log.title">📜 行棋日志</span> <small data-i18n="log.latest">最新在上</small></div>
+        <div class="card" id="log-area"></div>
+      </div>
+
+      <!-- 分界面 4：更多操作 -->
+      <div class="tab-page" id="page-more" style="display:none;">
+        <div class="lang-picker"><label data-i18n="lang.label">🌐 语言</label><select class="lang-select" id="lang-select-more"></select></div>
+        <div class="share-hub" id="share-hub">
+          <div class="sub-title"><span data-i18n="share.hubTitle">🌍 全球分享 · 邀请好友</span> <small data-i18n="share.hubSub">邀好友同弈，解锁玄金棋盘</small></div>
+          <div class="share-grid">
+            <div class="share-stat"><b id="share-stat-rank">Lv.1</b><span data-i18n="share.rank">传播等级</span></div>
+            <div class="share-stat"><b id="share-stat-invited">0</b><span data-i18n="share.invited">已邀请</span></div>
+            <div class="share-stat"><b id="share-stat-shares">0</b><span data-i18n="share.shares">分享次数</span></div>
+          </div>
+          <div class="share-code-row">
+            <span class="share-code" id="share-code-big" onclick="copyInviteCode()">WSC-XXXXXX</span>
+            <button class="btn btn-mini" onclick="copyInvite()" data-i18n="share.copyBtn">📋 复制邀请</button>
+          </div>
+          <div class="more-grid">
+            <button class="btn btn-primary" onclick="openShareSheet('invite')" data-i18n="share.inviteBtn">📣 邀请好友</button>
+            <button class="btn" onclick="openShareSheet('poster')" data-i18n="share.posterBtn">🖼️ 战绩海报</button>
+          </div>
+          <button class="btn btn-block" id="btn-skin" onclick="toggleGoldSkin()" style="display:none;">✨ 切换玄金棋盘</button>
+          <div class="share-tiny" id="share-tip"></div>
+        </div>
+
+        <div class="sub-title" data-i18n="more.title">⚙️ 对局操作</div>
+        <div class="more-grid">
+          <button class="btn" id="btn-undo-m" onclick="undoMove()" data-i18n="more.undo">↩️ 悔棋</button>
+          <button class="btn" id="btn-music-m" onclick="toggleMusic()" data-i18n="more.soundOn">🔊 音效开</button>
+          <button class="btn" onclick="showRules()" data-i18n="more.rules">📜 规则说明</button>
+          <button class="btn btn-primary" onclick="newGame()" data-i18n="more.newGame">🔄 新游戏</button>
+        </div>
+        <div class="hint"><div data-i18n="more.hintTitle"><b>手机操作提示：</b></div><div data-i18n="more.hintBody">· 双指捏合可缩放棋盘，单指拖动可平移。<br>· 「全盘总览」看全局，「分区域」放大到某个国家附近再点棋子，落子更精准。<br>· 点下方「战况」里的任意势力卡，可直接把棋盘视角切到该国。<br>· 先点自己的棋子（绿色高亮为可走位置），再点目标格即可走子。</div></div>
+      </div>
+    </div>
+
+    <!-- 大屏右栏 -->
+    <aside class="side-panel" id="panel-right">
+      <h3 data-i18n="side.factions">⚔️ 势力</h3>
+      <div id="kingdoms-list-right"></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-undo" onclick="undoMove()" data-i18n="side.undo">悔棋</button>
+        <button class="btn btn-primary" onclick="newGame()" data-i18n="side.newGame">新游戏</button>
+        <button class="btn" onclick="showTab('log')" data-i18n="side.log">日志</button>
+        <button class="btn" id="btn-music" onclick="toggleMusic()">🔊</button>
+        <button class="btn" onclick="showRules()">📜</button>
+      </div>
+      <div id="log-preview"></div>
+    </aside>
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-tab="board"><span class="ico">🗺️</span><span data-i18n="tab.board">棋盘</span></button>
+    <button class="tab" data-tab="status"><span class="ico">📊</span><span data-i18n="tab.status">战况</span></button>
+    <button class="tab" data-tab="log"><span class="ico">📜</span><span data-i18n="tab.log">日志</span></button>
+    <button class="tab" data-tab="more"><span class="ico">⚙️</span><span data-i18n="tab.more">更多</span></button>
+  </nav>
+</div>
+
+<div class="ai-thinking" id="ai-thinking" data-i18n="ai.thinking">🤖 AI 思考中...</div>
+
+
+<!-- ================= 全球分享弹层 ================= -->
+<div class="overlay" id="share-overlay" style="display:none;" onclick="closeShareSheet()">
+  <div class="dialog share-dialog" onclick="event.stopPropagation()">
+    <h3 data-i18n="share.sheetTitle">📣 邀请全球棋友</h3>
+    <div class="share-preview" id="share-preview-text"></div>
+    <button class="btn btn-primary btn-block" onclick="doNativeShare('invite')" data-i18n="share.sendBtn">🚀 立即分享</button>
+    <div class="more-grid" style="margin-top:8px;">
+      <button class="btn" onclick="copyInvite()" data-i18n="share.copyBtn">📋 复制邀请</button>
+      <button class="btn" onclick="doNativeShare('poster')" data-i18n="share.posterSendBtn">🖼️ 分享战绩海报</button>
+    </div>
+    <button class="btn btn-block" onclick="closeShareSheet()" data-i18n="share.close">关闭</button>
+  </div>
+</div>
+<div class="overlay" id="poster-overlay" style="display:none;" onclick="closePoster()">
+  <div class="dialog poster-dialog" onclick="event.stopPropagation()">
+    <h3 data-i18n="share.posterTitle">🖼️ 我的战绩海报</h3>
+    <img id="poster-img" alt="WSC poster" style="width:100%;border-radius:10px;display:block;box-shadow:0 4px 18px rgba(0,0,0,.25);">
+    <button class="btn btn-primary btn-block" onclick="sharePosterImage()" data-i18n="share.sendPoster">🚀 保存 / 分享海报</button>
+    <a class="btn btn-block" id="poster-download" download="wsc-result-poster.png" style="text-decoration:none;" data-i18n="share.downloadPoster">⬇️ 保存图片到本地</a>
+    <div class="share-tiny" data-i18n="share.posterHint">iPhone 点上方按钮呼出系统分享；也可长按海报保存到相册</div>
+    <button class="btn btn-block" onclick="closePoster()" data-i18n="share.close">关闭</button>
+  </div>
+</div>
+<div id="zg-toast" class="zg-toast"></div>
+
+<div class="overlay" id="rules-overlay" style="display:none;" onclick="this.style.display='none'">
+  <div class="dialog" style="text-align:left;max-width:560px;" onclick="event.stopPropagation()">
+    <h3 style="text-align:center;" data-i18n="rules.title">📜 游戏规则</h3>
+    <div class="rules-body">
+      <b data-i18n="rules.head1">一、对局规则</b><br>
+      <span data-i18n="rules.p1">每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。</span><br><br>
+      <b data-i18n="rules.head2">二、胜利条件</b><br>
+      <span data-i18n="rules.v1">1. 对比王城占有数，王城占有数多者获胜。如王城数相同，则对比所剩兵力，兵力记分：兵1分、士1分、炮2分、马2分、相3分、车4分（每方原始分为15分）。</span><br>
+      <span data-i18n="rules.v2">2. 在局时内若有一方完成一统，则提前宣告游戏结束，依照被灭国顺序前后，依次对玩家进行排名，最先被灭国为最后一名，反之相反。</span><br>
+      <span data-i18n="rules.v3">3. 棋子若被吃，应置于复活区且应翻面，待一回合后方可再翻面复活。</span><br><br>
+      <b data-i18n="rules.head3">三、棋子走法</b><br>
+      <span data-i18n="rules.pieces">车：直线任意格，不可越子。马：走"日"字，不蹩脚。炮：直线翻山吃子，走子时不可越子。相：走"田"字（斜走两格）。士：斜走一格。兵：向前左右走一格，不可后退。王：横直斜走一格。</span><br><br>
+      <b data-i18n="rules.head4">四、回合顺序</b><br>
+      <span data-i18n="rules.order">秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。</span>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="document.getElementById('rules-overlay').style.display='none'" data-i18n="rules.close">关闭</button>
+  </div>
+</div>
+
+<div class="overlay" id="result-overlay" style="display:none;">
+  <div class="dialog">
+    <h3 id="result-title" data-i18n="result.title">🏆 游戏结束</h3>
+    <div id="result-body"></div>
+    <button class="btn btn-primary btn-block" onclick="newGame()" data-i18n="result.playAgain">🔄 再来一局</button>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn" onclick="openShareSheet('poster')" data-i18n="share.posterBtn2">🖼️ 分享战绩海报</button>
+      <button class="btn btn-primary" onclick="openShareSheet('invite')" data-i18n="share.inviteBtn">📣 邀请好友</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ==================== 多语言支持 (i18n) ====================
+// 中文 / English 全量覆盖；其余世界主要语种提供核心界面翻译，未覆盖词条自动回退英文
+const LANGS = [
+  {code:'auto',  name:'🌐 跟随系统 / System'},
+  {code:'zh',    name:'简体中文'},
+  {code:'en',    name:'English'},
+  {code:'zh-TW', name:'繁體中文'},
+  {code:'ja',    name:'日本語'},
+  {code:'ko',    name:'한국어'},
+  {code:'fr',    name:'Français'},
+  {code:'de',    name:'Deutsch'},
+  {code:'es',    name:'Español'},
+  {code:'pt',    name:'Português'},
+  {code:'it',    name:'Italiano'},
+  {code:'ru',    name:'Русский'},
+  {code:'ar',    name:'العربية'},
+  {code:'hi',    name:'हिन्दी'},
+  {code:'th',    name:'ไทย'},
+  {code:'vi',    name:'Tiếng Việt'},
+  {code:'id',    name:'Bahasa Indonesia'},
+  {code:'tr',    name:'Türkçe'},
+  {code:'nl',    name:'Nederlands'},
+  {code:'pl',    name:'Polski'},
+  {code:'sv',    name:'Svenska'},
+  {code:'uk',    name:'Українська'},
+  {code:'he',    name:'עברית'},
+  {code:'el',    name:'Ελληνικά'},
+  {code:'cs',    name:'Čeština'},
+  {code:'ro',    name:'Română'},
+  {code:'hu',    name:'Magyar'},
+  {code:'fi',    name:'Suomi'},
+  {code:'da',    name:'Dansk'},
+  {code:'no',    name:'Norsk'},
+  {code:'ms',    name:'Bahasa Melayu'},
+  {code:'bn',    name:'বাংলা'},
+  {code:'fa',    name:'فارسی'},
+  {code:'sw',    name:'Kiswahili'}
+];
+const FULL_LANGS = new Set(['zh','en']);
+const RTL_LANGS = new Set(['ar','he','fa']);
+const CJK_LANGS = new Set(['zh','zh-TW','ja','ko']);
+
+const CORE = {
+  zh: {
+    'lang.label':'🌐 语言', 'lang.hint':'完整翻译',
+    'setup.title':'🏯 战国争霸棋', 'setup.modeLabel':'快速对局模式（手机推荐「单人挑战」）',
+    'setup.presetSolo':'单人挑战', 'setup.presetSoloSub':'1 真人 + 7 AI',
+    'setup.presetDuo':'双人对战', 'setup.presetDuoSub':'2 真人 + 6 AI',
+    'setup.presetFour':'四人同屏', 'setup.presetFourSub':'4 真人 + 4 AI',
+    'setup.presetAll':'八国同屏', 'setup.presetAllSub':'8 真人轮流',
+    'setup.controlLabel':'各方控制方式（点击卡片切换 🎮真人 / 🤖AI）',
+    'setup.colorLegend':'🟢 绿色 = 真人操作 ｜ ⚪ 灰色 = AI 托管',
+    'setup.aiDifficulty':'AI 难度', 'setup.diff1':'初级', 'setup.diff2':'中级', 'setup.diff3':'高级',
+    'setup.moveTime':'单步限时(秒)', 'setup.totalRounds':'总回合数',
+    'setup.start':'⚔️ 开始游戏', 'setup.rules':'📜 规则说明',
+    'hud.waiting':'等待开始...', 'hud.round':'回合',
+    'turn.human':'{who} {k} 行棋', 'turn.ai':'{who} {k} 行棋', 'turn.over':'🏁 游戏结束',
+    'view.full':'全盘总览', 'view.part':'分区域', 'view.zoomIn':'放大', 'view.zoomOut':'缩小', 'view.reset':'复位', 'view.regionSuffix':'区',
+    'status.title':'📊 战况总览', 'status.tapHint':'点势力卡可跳转棋盘视角',
+    'status.roundLine':'第 {r} / {t} 回合 · 步时剩余 {s}',
+    'status.hint':'💡 王城数优先，同王城数比兵力分（兵1士1炮2马2相3车4）。吃掉敌方「王」即占领其王城并灭国。',
+    'log.title':'📜 行棋日志', 'log.latest':'最新在上',
+    'more.title':'⚙️ 对局操作', 'more.undo':'↩️ 悔棋', 'more.soundOn':'🔊 音效开', 'more.soundOff':'🔇 音效关',
+    'more.rules':'📜 规则说明', 'more.newGame':'🔄 新游戏',
+    'side.status':'🏯 战况', 'side.factions':'⚔️ 势力', 'side.moveTime':'步时',
+    'side.undo':'悔棋', 'side.newGame':'新游戏', 'side.log':'日志',
+    'tab.board':'棋盘', 'tab.status':'战况', 'tab.log':'日志', 'tab.more':'更多',
+    'ai.thinking':'🤖 AI 思考中...',
+    'rules.title':'📜 游戏规则', 'rules.close':'关闭',
+    'result.title':'🏆 游戏结束', 'result.roundsEnd':'⏱ 回合结束', 'result.playAgain':'🔄 再来一局',
+    'result.win':'🏆 {k} 统一八国！',
+    'result.rank':'排名', 'result.kingdom':'势力', 'result.palaces':'王城', 'result.army':'兵力',
+    'result.alive':'存活', 'result.status':'状态', 'result.control':'控制',
+    'card.pts':'{n}分', 'card.palaces':'王城:{n}', 'card.eliminated':'已灭', 'card.alive':'存活',
+    'card.human':'🎮 真人', 'card.ai':'🤖 AI',
+    'fmt.seconds':'{n}秒',
+    'sel.hint':'点己方棋子选中，再点绿色位置落子',
+    'sel.selected':'选中：{k} {p} ({pos}) · 绿色为可走位置',
+    'log.welcome':'欢迎！先选对局模式，再点「开始游戏」。',
+    'log.undo':'悔棋：恢复到上一步',
+    'more.hintTitle':'<b>手机操作提示：</b><br>',
+    'more.hintBody':'· 双指捏合可缩放棋盘，单指拖动可平移。<br>· 「全盘总览」看全局，「分区域」放大到某个国家附近再点棋子，落子更精准。<br>· 点下方「战况」里的任意势力卡，可直接把棋盘视角切到该国。<br>· 先点自己的棋子（绿色高亮为可走位置），再点目标格即可走子。',
+    'revive.zone':'复活区', 'revive.to':'归', 'revive.orig':'原',
+    'rules.head1':'一、对局规则', 'rules.p1':'每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。',
+    'rules.head2':'二、胜利条件',
+    'rules.v1':'1. 对比王城占有数，王城占有数多者获胜。如王城数相同，则对比所剩兵力，兵力记分：兵1分、士1分、炮2分、马2分、相3分、车4分（每方原始分为15分）。',
+    'rules.v2':'2. 在局时内若有一方完成一统，则提前宣告游戏结束，依照被灭国顺序前后，依次对玩家进行排名，最先被灭国为最后一名，反之相反。',
+    'rules.v3':'3. 棋子若被吃，应置于复活区且应翻面，待一回合后方可再翻面复活。',
+    'rules.head3':'三、棋子走法',
+    'rules.pieces':'车：直线任意格，不可越子。马：走"日"字，不蹩脚。炮：直线翻山吃子，走子时不可越子。相：走"田"字（斜走两格）。士：斜走一格。兵：向前左右走一格，不可后退。王：横直斜走一格。',
+    'rules.head4':'四、回合顺序', 'rules.order':'秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。',
+    'alert.rounds':'总回合数请输入 1-1000 之间的整数！',
+    'alert.moveTime':'步时请输入 1-1000 之间的整数（秒）！',
+    'alert.noHuman':'请至少选择一个真人操作势力！',
+    'log.start':'游戏开始！真人势力：{humans}，步时{time}秒，回合{rounds}，AI 难度{diff}。',
+    'log.eliminated':'{k} 被消灭！全部棋子移出棋盘。',
+    'log.unify':'🏆 {k} 统一八国，获得最终胜利！',
+    'log.roundsEnd':'回合结束，游戏终止！',
+    'log.revive':'{k} 的{p} 在复活区复活（本步免疫）',
+    'log.kingCapture':'{a} 的{pa} 吃掉了 {b} 的王，{b} 王城归{a}所有！',
+    'log.capture':'{a} 的{pa} 吃掉了{b}的{pb}，{pb}归{a}所有（原{orig}），置于复活区等待一轮',
+    'log.timeout':'{k} 超时！跳过回合。',
+    'log.noMoves':'{k} 无子可走，跳过回合。',
+    'difficulty.label':'{d}'
+  },
+  en: {
+    'lang.label':'🌐 Language', 'lang.hint':'Full translation',
+    'setup.title':'🏯 Warring States Chess', 'setup.modeLabel':'Quick match mode (Solo recommended on phone)',
+    'setup.presetSolo':'Solo Challenge', 'setup.presetSoloSub':'1 Human + 7 AI',
+    'setup.presetDuo':'Two Players', 'setup.presetDuoSub':'2 Human + 6 AI',
+    'setup.presetFour':'Four Players', 'setup.presetFourSub':'4 Human + 4 AI',
+    'setup.presetAll':'Eight Players', 'setup.presetAllSub':'8 Human, hot-seat',
+    'setup.controlLabel':'Control each faction (tap card to switch 🎮 Human / 🤖 AI)',
+    'setup.colorLegend':'🟢 Green = Human ｜ ⚪ Grey = AI',
+    'setup.aiDifficulty':'AI Level', 'setup.diff1':'Easy', 'setup.diff2':'Medium', 'setup.diff3':'Hard',
+    'setup.moveTime':'Move timer (s)', 'setup.totalRounds':'Total rounds',
+    'setup.start':'⚔️ Start Game', 'setup.rules':'📜 Rules',
+    'hud.waiting':'Waiting to start...', 'hud.round':'Round',
+    'turn.human':'{who} {k} to move', 'turn.ai':'{who} {k} to move', 'turn.over':'🏁 Game Over',
+    'view.full':'Full Board', 'view.part':'Region', 'view.zoomIn':'Zoom in', 'view.zoomOut':'Zoom out', 'view.reset':'Reset', 'view.regionSuffix':'',
+    'status.title':'📊 Battle Status', 'status.tapHint':'Tap a faction card to jump to its region',
+    'status.roundLine':'Round {r} / {t} · Move time left {s}',
+    'status.hint':'💡 Palace count decides first; ties are broken by army score (Soldier 1, Advisor 1, Cannon 2, Horse 2, Elephant 3, Chariot 4). Capturing an enemy King seizes its palace and eliminates that faction.',
+    'log.title':'📜 Move Log', 'log.latest':'Newest first',
+    'more.title':'⚙️ Game Actions', 'more.undo':'↩️ Undo', 'more.soundOn':'🔊 Sound On', 'more.soundOff':'🔇 Sound Off',
+    'more.rules':'📜 Rules', 'more.newGame':'🔄 New Game',
+    'side.status':'🏯 Status', 'side.factions':'⚔️ Factions', 'side.moveTime':'Time',
+    'side.undo':'Undo', 'side.newGame':'New Game', 'side.log':'Log',
+    'tab.board':'Board', 'tab.status':'Status', 'tab.log':'Log', 'tab.more':'More',
+    'ai.thinking':'🤖 AI thinking...',
+    'rules.title':'📜 Game Rules', 'rules.close':'Close',
+    'result.title':'🏆 Game Over', 'result.roundsEnd':'⏱ Rounds Complete', 'result.playAgain':'🔄 Play Again',
+    'result.win':'🏆 {k} Unifies the Eight States!',
+    'result.rank':'Rank', 'result.kingdom':'Faction', 'result.palaces':'Palaces', 'result.army':'Army',
+    'result.alive':'Pieces', 'result.status':'Status', 'result.control':'Control',
+    'card.pts':'{n} pts', 'card.palaces':'Palaces: {n}', 'card.eliminated':'Eliminated', 'card.alive':'Alive',
+    'card.human':'🎮 Human', 'card.ai':'🤖 AI',
+    'fmt.seconds':'{n}s',
+    'sel.hint':'Tap one of your pieces, then tap a green cell to move',
+    'sel.selected':'Selected: {k} {p} ({pos}) · Green = legal moves',
+    'log.welcome':'Welcome! Choose a match mode, then tap "Start Game".',
+    'log.undo':'Undo: reverted to the previous move',
+    'more.hintTitle':'<b>Phone controls:</b><br>',
+    'more.hintBody':'· Pinch with two fingers to zoom, drag with one finger to pan.<br>· "Full Board" shows the whole map; "Region" zooms into a faction for more accurate taps.<br>· Tap any faction card in "Status" to jump the board view there.<br>· Tap your own piece (green highlights legal moves), then tap the target cell.',
+    'revive.zone':'REVIVE', 'revive.to':'→', 'revive.orig':'ex-',
+    'rules.head1':'1. Match Rules', 'rules.p1':'Each turn has a shared time allowance split among the players still in the game. Running out of time forfeits that turn. Matches can also be limited by total rounds and elapsed time (commonly 30, 45 or 60 minutes).',
+    'rules.head2':'2. Victory Conditions',
+    'rules.v1':'1. The faction holding the most palaces wins. Ties are broken by remaining army score: Soldier 1, Advisor 1, Cannon 2, Horse 2, Elephant 3, Chariot 4 (15 points each at start).',
+    'rules.v2':'2. If one faction unifies the board before time runs out, the game ends early. Rankings follow elimination order: earliest eliminated ranks last.',
+    'rules.v3':'3. A captured piece is placed face-down in a revival zone and can be revived after one full round.',
+    'rules.head3':'3. Piece Moves',
+    'rules.pieces':'Chariot: any distance orthogonally, cannot jump. Horse: L-shape, no leg-blocking. Cannon: jumps exactly one piece to capture, moves like a Chariot otherwise. Elephant: two squares diagonally. Advisor: one square diagonally. Soldier: one square forward, left or right, never backward. King: one square in any direction within its palace.',
+    'rules.head4':'4. Turn Order', 'rules.order':'Qin → Zhao → Zhou → Yan → Qi → Han → Wei → Chu, repeating.',
+    'alert.rounds':'Please enter a whole number between 1 and 1000 for total rounds!',
+    'alert.moveTime':'Please enter a whole number between 1 and 1000 seconds for the move timer!',
+    'alert.noHuman':'Please select at least one human-controlled faction!',
+    'log.start':'Game started! Human: {humans}, timer {time}s, rounds {rounds}, AI level {diff}.',
+    'log.eliminated':'{k} has been eliminated! All its pieces leave the board.',
+    'log.unify':'🏆 {k} unifies the eight states and wins!',
+    'log.roundsEnd':'Rounds complete, game over!',
+    'log.revive':'{k}\'s {p} revived from the revival zone (immune this turn)',
+    'log.kingCapture':'{a}\'s {pa} captured {b}\'s King; {b}\'s palace now belongs to {a}!',
+    'log.capture':'{a}\'s {pa} captured {b}\'s {pb}; {pb} joins {a} (formerly {orig}) and waits one round in the revival zone',
+    'log.timeout':'{k} ran out of time and forfeits the turn.',
+    'log.noMoves':'{k} has no legal moves and skips the turn.',
+    'difficulty.label':'{d}'
+  },
+  'zh-TW': {
+    'lang.label':'🌐 語言', 'setup.title':'🏯 戰國爭霸棋', 'setup.modeLabel':'快速對局模式（手機推薦「單人挑戰」）',
+    'setup.presetSolo':'單人挑戰', 'setup.presetSoloSub':'1 真人 + 7 AI',
+    'setup.presetDuo':'雙人對戰', 'setup.presetDuoSub':'2 真人 + 6 AI',
+    'setup.presetFour':'四人同螢', 'setup.presetFourSub':'4 真人 + 4 AI',
+    'setup.presetAll':'八國同螢', 'setup.presetAllSub':'8 真人輪流',
+    'setup.controlLabel':'各方控制方式（點擊卡片切換 🎮真人 / 🤖AI）',
+    'setup.colorLegend':'🟢 綠色 = 真人操作 ｜ ⚪ 灰色 = AI 託管',
+    'setup.aiDifficulty':'AI 難度', 'setup.diff1':'初級', 'setup.diff2':'中級', 'setup.diff3':'高級',
+    'setup.moveTime':'單步限時(秒)', 'setup.totalRounds':'總回合數',
+    'setup.start':'⚔️ 開始遊戲', 'setup.rules':'📜 規則說明',
+    'hud.waiting':'等待開始...', 'hud.round':'回合',
+    'view.full':'全盤總覽', 'view.part':'分區域', 'view.regionSuffix':'區',
+    'status.title':'📊 戰況總覽', 'status.tapHint':'點勢力卡可跳轉棋盤視角',
+    'status.roundLine':'第 {r} / {t} 回合 · 步時剩餘 {s}',
+    'log.title':'📜 行棋日誌', 'log.latest':'最新在上',
+    'more.title':'⚙️ 對局操作', 'more.undo':'↩️ 悔棋', 'more.soundOn':'🔊 音效開', 'more.soundOff':'🔇 音效關',
+    'more.rules':'📜 規則說明', 'more.newGame':'🔄 新遊戲',
+    'side.status':'🏯 戰況', 'side.factions':'⚔️ 勢力', 'side.moveTime':'步時',
+    'side.undo':'悔棋', 'side.newGame':'新遊戲', 'side.log':'日誌',
+    'tab.board':'棋盤', 'tab.status':'戰況', 'tab.log':'日誌', 'tab.more':'更多',
+    'ai.thinking':'🤖 AI 思考中...', 'rules.title':'📜 遊戲規則', 'rules.close':'關閉',
+    'result.title':'🏆 遊戲結束', 'result.roundsEnd':'⏱ 回合結束', 'result.playAgain':'🔄 再來一局',
+    'result.win':'🏆 {k} 統一八國！', 'result.rank':'排名', 'result.kingdom':'勢力',
+    'result.palaces':'王城', 'result.army':'兵力', 'result.alive':'存活', 'result.status':'狀態', 'result.control':'控制',
+    'card.pts':'{n}分', 'card.palaces':'王城:{n}', 'card.eliminated':'已滅', 'card.alive':'存活',
+    'card.human':'🎮 真人', 'card.ai':'🤖 AI', 'fmt.seconds':'{n}秒',
+    'sel.hint':'點己方棋子選中，再點綠色位置落子', 'revive.zone':'復活區'
+  },
+  ja: {
+    'lang.label':'🌐 言語', 'setup.title':'🏯 戦国争覇棋', 'setup.modeLabel':'対戦モード（スマホは「ソロ挑戦」推奨）',
+    'setup.presetSolo':'ソロ挑戦', 'setup.presetSoloSub':'1 人 + 7 AI',
+    'setup.presetDuo':'2 人対戦', 'setup.presetDuoSub':'2 人 + 6 AI',
+    'setup.presetFour':'4 人同席', 'setup.presetFourSub':'4 人 + 4 AI',
+    'setup.presetAll':'8 人同席', 'setup.presetAllSub':'8 人交代制',
+    'setup.controlLabel':'勢力ごとの操作者（タップで 🎮 人間 / 🤖 AI 切替）',
+    'setup.colorLegend':'🟢 緑 = 人間操作 ｜ ⚪ 灰 = AI 担当',
+    'setup.aiDifficulty':'AI 難易度', 'setup.diff1':'初級', 'setup.diff2':'中級', 'setup.diff3':'上級',
+    'setup.moveTime':'一手の制限(秒)', 'setup.totalRounds':'総ターン数',
+    'setup.start':'⚔️ ゲーム開始', 'setup.rules':'📜 ルール',
+    'hud.waiting':'開始待ち...', 'hud.round':'ターン',
+    'view.full':'盤面全体', 'view.part':'地域表示', 'view.regionSuffix':'圏',
+    'status.title':'📊 戦況', 'status.tapHint':'勢力カードをタップで盤面移動',
+    'status.roundLine':'第 {r} / {t} ターン · 残り {s}',
+    'log.title':'📜 棋譜', 'log.latest':'新しい順',
+    'more.title':'⚙️ 対局操作', 'more.undo':'↩️ 一手戻す', 'more.soundOn':'🔊 音声 ON', 'more.soundOff':'🔇 音声 OFF',
+    'more.rules':'📜 ルール', 'more.newGame':'🔄 新規対局',
+    'side.status':'🏯 戦況', 'side.factions':'⚔️ 勢力', 'side.moveTime':'残り時間',
+    'side.undo':'戻す', 'side.newGame':'新規', 'side.log':'棋譜',
+    'tab.board':'盤面', 'tab.status':'戦況', 'tab.log':'棋譜', 'tab.more':'その他',
+    'ai.thinking':'🤖 AI 思考中...', 'rules.title':'📜 ゲームルール', 'rules.close':'閉じる',
+    'result.title':'🏆 対局終了', 'result.roundsEnd':'⏱ ターン終了', 'result.playAgain':'🔄 もう一局',
+    'result.win':'🏆 {k} が八国を統一！', 'result.rank':'順位', 'result.kingdom':'勢力',
+    'result.palaces':'王城', 'result.army':'兵力', 'result.alive':'生存', 'result.status':'状態', 'result.control':'操作',
+    'card.pts':'{n}点', 'card.palaces':'王城:{n}', 'card.eliminated':'滅亡', 'card.alive':'生存',
+    'card.human':'🎮 人間', 'card.ai':'🤖 AI', 'fmt.seconds':'{n}秒',
+    'sel.hint':'自軍の駒を選び、緑のマスをタップして移動', 'revive.zone':'復活エリア'
+  },
+  ko: {
+    'lang.label':'🌐 언어', 'setup.title':'🏯 전국쟁패기', 'setup.modeLabel':'대전 모드 (모바일은 「솔로 도전」 권장)',
+    'setup.presetSolo':'솔로 도전', 'setup.presetSoloSub':'인간 1 + AI 7',
+    'setup.presetDuo':'2인 대전', 'setup.presetDuoSub':'인간 2 + AI 6',
+    'setup.presetFour':'4인 동석', 'setup.presetFourSub':'인간 4 + AI 4',
+    'setup.presetAll':'8인 동석', 'setup.presetAllSub':'인간 8 교대',
+    'setup.controlLabel':'세력별 조작자 (카드 탭 시 🎮 인간 / 🤖 AI 전환)',
+    'setup.colorLegend':'🟢 초록 = 인간 조작 ｜ ⚪ 회색 = AI 담당',
+    'setup.aiDifficulty':'AI 난이도', 'setup.diff1':'초급', 'setup.diff2':'중급', 'setup.diff3':'고급',
+    'setup.moveTime':'수 제한시간(초)', 'setup.totalRounds':'총 턴 수',
+    'setup.start':'⚔️ 게임 시작', 'setup.rules':'📜 규칙',
+    'hud.waiting':'시작 대기 중...', 'hud.round':'턴',
+    'view.full':'전체棋盘', 'view.part':'지역 보기', 'view.regionSuffix':'권',
+    'status.title':'📊 전황', 'status.tapHint':'세력 카드를 탭하면 해당 지역으로 이동',
+    'status.roundLine':'제 {r} / {t} 턴 · 남은 시간 {s}',
+    'log.title':'📜 기보', 'log.latest':'최신 순',
+    'more.title':'⚙️ 대국 조작', 'more.undo':'↩️ 되돌리기', 'more.soundOn':'🔊 소리 켜기', 'more.soundOff':'🔇 소리 끄기',
+    'more.rules':'📜 규칙', 'more.newGame':'🔄 새 게임',
+    'side.status':'🏯 전황', 'side.factions':'⚔️ 세력', 'side.moveTime':'제한시간',
+    'side.undo':'되돌리기', 'side.newGame':'새 게임', 'side.log':'기보',
+    'tab.board':'체스판', 'tab.status':'전황', 'tab.log':'기보', 'tab.more':'더보기',
+    'ai.thinking':'🤖 AI 생각 중...', 'rules.title':'📜 게임 규칙', 'rules.close':'닫기',
+    'result.title':'🏆 게임 종료', 'result.roundsEnd':'⏱ 턴 종료', 'result.playAgain':'🔄 다시 하기',
+    'result.win':'🏆 {k} 이(가) 팔국을 통일!', 'result.rank':'순위', 'result.kingdom':'세력',
+    'result.palaces':'왕성', 'result.army':'병력', 'result.alive':'생존', 'result.status':'상태', 'result.control':'조작',
+    'card.pts':'{n}점', 'card.palaces':'왕성:{n}', 'card.eliminated':'멸망', 'card.alive':'생존',
+    'card.human':'🎮 인간', 'card.ai':'🤖 AI', 'fmt.seconds':'{n}초',
+    'sel.hint':'내 기물을 선택하고 초록 칸을 탭해 이동', 'revive.zone':'부활 구역'
+  },
+  fr: {
+    'lang.label':'🌐 Langue', 'setup.title':'🏯 Échecs des Royaumes', 'setup.modeLabel':'Mode rapide (Solo recommandé sur mobile)',
+    'setup.presetSolo':'Défi Solo', 'setup.presetSoloSub':'1 Humain + 7 IA',
+    'setup.presetDuo':'Deux Joueurs', 'setup.presetDuoSub':'2 Humains + 6 IA',
+    'setup.presetFour':'Quatre Joueurs', 'setup.presetFourSub':'4 Humains + 4 IA',
+    'setup.presetAll':'Huit Joueurs', 'setup.presetAllSub':'8 Humains en tournée',
+    'setup.controlLabel':'Contrôle de chaque royaume (toucher pour 🎮 Humain / 🤖 IA)',
+    'setup.colorLegend':'🟢 Vert = Humain ｜ ⚪ Gris = IA',
+    'setup.aiDifficulty':'Niveau IA', 'setup.diff1':'Facile', 'setup.diff2':'Moyen', 'setup.diff3':'Difficile',
+    'setup.moveTime':'Temps par coup (s)', 'setup.totalRounds':'Tours totaux',
+    'setup.start':'⚔️ Démarrer', 'setup.rules':'📜 Règles',
+    'hud.waiting':'En attente...', 'hud.round':'Tour',
+    'view.full':'Plateau entier', 'view.part':'Région', 'view.regionSuffix':'',
+    'status.title':'📊 État de la partie', 'status.tapHint':'Touchez une carte pour zoomer sur la région',
+    'status.roundLine':'Tour {r} / {t} · Temps restant {s}',
+    'log.title':'📜 Journal des coups', 'log.latest':'Plus récent en haut',
+    'more.title':'⚙️ Actions', 'more.undo':'↩️ Annuler', 'more.soundOn':'🔊 Son activé', 'more.soundOff':'🔇 Son coupé',
+    'more.rules':'📜 Règles', 'more.newGame':'🔄 Nouvelle partie',
+    'side.status':'🏯 Statut', 'side.factions':'⚔️ Royaumes', 'side.moveTime':'Temps',
+    'side.undo':'Annuler', 'side.newGame':'Nouveau', 'side.log':'Journal',
+    'tab.board':'Plateau', 'tab.status':'Statut', 'tab.log':'Journal', 'tab.more':'Plus',
+    'ai.thinking':'🤖 L\'IA réfléchit...', 'rules.title':'📜 Règles du jeu', 'rules.close':'Fermer',
+    'result.title':'🏆 Partie terminée', 'result.roundsEnd':'⏱ Tours terminés', 'result.playAgain':'🔄 Rejouer',
+    'result.win':'🏆 {k} unifie les huit royaumes !', 'result.rank':'Rang', 'result.kingdom':'Royaume',
+    'result.palaces':'Palais', 'result.army':'Armée', 'result.alive':'Pièces', 'result.status':'État', 'result.control':'Contrôle',
+    'card.pts':'{n} pts', 'card.palaces':'Palais : {n}', 'card.eliminated':'Éliminé', 'card.alive':'En vie',
+    'card.human':'🎮 Humain', 'card.ai':'🤖 IA', 'fmt.seconds':'{n}s',
+    'sel.hint':'Touchez une pièce puis une case verte', 'revive.zone':'RÉSURRECTION'
+  },
+  de: {
+    'lang.label':'🌐 Sprache', 'setup.title':'🏯 Schach der Streitenden Reiche', 'setup.modeLabel':'Schnellmodus (Solo auf dem Handy empfohlen)',
+    'setup.presetSolo':'Solo-Herausforderung', 'setup.presetSoloSub':'1 Mensch + 7 KI',
+    'setup.presetDuo':'Zwei Spieler', 'setup.presetDuoSub':'2 Menschen + 6 KI',
+    'setup.presetFour':'Vier Spieler', 'setup.presetFourSub':'4 Menschen + 4 KI',
+    'setup.presetAll':'Acht Spieler', 'setup.presetAllSub':'8 Menschen reihum',
+    'setup.controlLabel':'Steuerung je Reich (tippen für 🎮 Mensch / 🤖 KI)',
+    'setup.colorLegend':'🟢 Grün = Mensch ｜ ⚪ Grau = KI',
+    'setup.aiDifficulty':'KI-Stufe', 'setup.diff1':'Leicht', 'setup.diff2':'Mittel', 'setup.diff3':'Schwer',
+    'setup.moveTime':'Zugzeit (Sek.)', 'setup.totalRounds':'Gesamtrunden',
+    'setup.start':'⚔️ Spiel starten', 'setup.rules':'📜 Regeln',
+    'hud.waiting':'Warten auf Start...', 'hud.round':'Runde',
+    'view.full':'Ganzes Brett', 'view.part':'Region', 'view.regionSuffix':'',
+    'status.title':'📊 Spielstand', 'status.tapHint':'Reichskarte antippen für Regionsansicht',
+    'status.roundLine':'Runde {r} / {t} · Restzeit {s}',
+    'log.title':'📜 Zugprotokoll', 'log.latest':'Neueste zuerst',
+    'more.title':'⚙️ Aktionen', 'more.undo':'↩️ Zurücknehmen', 'more.soundOn':'🔊 Ton an', 'more.soundOff':'🔇 Ton aus',
+    'more.rules':'📜 Regeln', 'more.newGame':'🔄 Neues Spiel',
+    'side.status':'🏯 Status', 'side.factions':'⚔️ Reiche', 'side.moveTime':'Zeit',
+    'side.undo':'Zurück', 'side.newGame':'Neu', 'side.log':'Protokoll',
+    'tab.board':'Brett', 'tab.status':'Status', 'tab.log':'Log', 'tab.more':'Mehr',
+    'ai.thinking':'🤖 KI denkt nach...', 'rules.title':'📜 Spielregeln', 'rules.close':'Schließen',
+    'result.title':'🏆 Spielende', 'result.roundsEnd':'⏱ Rundenende', 'result.playAgain':'🔄 Nochmal',
+    'result.win':'🏆 {k} vereint die acht Reiche!', 'result.rank':'Platz', 'result.kingdom':'Reich',
+    'result.palaces':'Paläste', 'result.army':'Armee', 'result.alive':'Figuren', 'result.status':'Status', 'result.control':'Steuerung',
+    'card.pts':'{n} Pkt', 'card.palaces':'Paläste: {n}', 'card.eliminated':'Ausgeschieden', 'card.alive':'Aktiv',
+    'card.human':'🎮 Mensch', 'card.ai':'🤖 KI', 'fmt.seconds':'{n}s',
+    'sel.hint':'Eigene Figur, dann grünes Feld antippen', 'revive.zone':'WIEDERBELEBUNG'
+  },
+  es: {
+    'lang.label':'🌐 Idioma', 'setup.title':'🏯 Ajedrez de los Reinos', 'setup.modeLabel':'Modo rápido (Solo recomendado en móvil)',
+    'setup.presetSolo':'Desafío Individual', 'setup.presetSoloSub':'1 Humano + 7 IA',
+    'setup.presetDuo':'Dos Jugadores', 'setup.presetDuoSub':'2 Humanos + 6 IA',
+    'setup.presetFour':'Cuatro Jugadores', 'setup.presetFourSub':'4 Humanos + 4 IA',
+    'setup.presetAll':'Ocho Jugadores', 'setup.presetAllSub':'8 Humanos por turnos',
+    'setup.controlLabel':'Control por reino (toque para 🎮 Humano / 🤖 IA)',
+    'setup.colorLegend':'🟢 Verde = Humano ｜ ⚪ Gris = IA',
+    'setup.aiDifficulty':'Nivel de IA', 'setup.diff1':'Fácil', 'setup.diff2':'Medio', 'setup.diff3':'Difícil',
+    'setup.moveTime':'Tiempo por jugada (s)', 'setup.totalRounds':'Rondas totales',
+    'setup.start':'⚔️ Iniciar partida', 'setup.rules':'📜 Reglas',
+    'hud.waiting':'Esperando...', 'hud.round':'Ronda',
+    'view.full':'Tablero completo', 'view.part':'Región', 'view.regionSuffix':'',
+    'status.title':'📊 Estado de la partida', 'status.tapHint':'Toque una tarjeta para ver su región',
+    'status.roundLine':'Ronda {r} / {t} · Tiempo restante {s}',
+    'log.title':'📜 Registro de jugadas', 'log.latest':'Más reciente arriba',
+    'more.title':'⚙️ Acciones', 'more.undo':'↩️ Deshacer', 'more.soundOn':'🔊 Sonido ON', 'more.soundOff':'🔇 Sonido OFF',
+    'more.rules':'📜 Reglas', 'more.newGame':'🔄 Nueva partida',
+    'side.status':'🏯 Estado', 'side.factions':'⚔️ Reinos', 'side.moveTime':'Tiempo',
+    'side.undo':'Deshacer', 'side.newGame':'Nueva', 'side.log':'Registro',
+    'tab.board':'Tablero', 'tab.status':'Estado', 'tab.log':'Registro', 'tab.more':'Más',
+    'ai.thinking':'🤖 La IA piensa...', 'rules.title':'📜 Reglas del juego', 'rules.close':'Cerrar',
+    'result.title':'🏆 Fin de la partida', 'result.roundsEnd':'⏱ Rondas completadas', 'result.playAgain':'🔄 Jugar otra vez',
+    'result.win':'🏆 {k} unifica los ocho reinos', 'result.rank':'Puesto', 'result.kingdom':'Reino',
+    'result.palaces':'Palacios', 'result.army':'Ejército', 'result.alive':'Piezas', 'result.status':'Estado', 'result.control':'Control',
+    'card.pts':'{n} pts', 'card.palaces':'Palacios: {n}', 'card.eliminated':'Eliminado', 'card.alive':'Vivo',
+    'card.human':'🎮 Humano', 'card.ai':'🤖 IA', 'fmt.seconds':'{n}s',
+    'sel.hint':'Toque una pieza propia y luego una casilla verde', 'revive.zone':'REVIVIR'
+  },
+  pt: {
+    'lang.label':'🌐 Idioma', 'setup.title':'🏯 Xadrez dos Reinos', 'setup.modeLabel':'Modo rápido (Solo recomendado no celular)',
+    'setup.presetSolo':'Desafio Solo', 'setup.presetSoloSub':'1 Humano + 7 IA',
+    'setup.presetDuo':'Dois Jogadores', 'setup.presetDuoSub':'2 Humanos + 6 IA',
+    'setup.presetFour':'Quatro Jogadores', 'setup.presetFourSub':'4 Humanos + 4 IA',
+    'setup.presetAll':'Oito Jogadores', 'setup.presetAllSub':'8 Humanos em turnos',
+    'setup.controlLabel':'Controle por reino (toque para 🎮 Humano / 🤖 IA)',
+    'setup.colorLegend':'🟢 Verde = Humano ｜ ⚪ Cinza = IA',
+    'setup.aiDifficulty':'Nível da IA', 'setup.diff1':'Fácil', 'setup.diff2':'Médio', 'setup.diff3':'Difícil',
+    'setup.moveTime':'Tempo por jogada (s)', 'setup.totalRounds':'Rodadas totais',
+    'setup.start':'⚔️ Iniciar jogo', 'setup.rules':'📜 Regras',
+    'hud.waiting':'Aguardando...', 'hud.round':'Rodada',
+    'view.full':'Tabuleiro inteiro', 'view.part':'Região', 'view.regionSuffix':'',
+    'status.title':'📊 Situação', 'status.tapHint':'Toque no card para ir à região',
+    'status.roundLine':'Rodada {r} / {t} · Tempo restante {s}',
+    'log.title':'📜 Registro de jogadas', 'log.latest':'Mais recente primeiro',
+    'more.title':'⚙️ Ações', 'more.undo':'↩️ Desfazer', 'more.soundOn':'🔊 Som ligado', 'more.soundOff':'🔇 Som desligado',
+    'more.rules':'📜 Regras', 'more.newGame':'🔄 Novo jogo',
+    'side.status':'🏯 Status', 'side.factions':'⚔️ Reinos', 'side.moveTime':'Tempo',
+    'side.undo':'Desfazer', 'side.newGame':'Novo', 'side.log':'Registro',
+    'tab.board':'Tabuleiro', 'tab.status':'Status', 'tab.log':'Log', 'tab.more':'Mais',
+    'ai.thinking':'🤖 IA pensando...', 'rules.title':'📜 Regras do jogo', 'rules.close':'Fechar',
+    'result.title':'🏆 Fim de jogo', 'result.roundsEnd':'⏱ Rodadas encerradas', 'result.playAgain':'🔄 Jogar de novo',
+    'result.win':'🏆 {k} unifica os oito reinos!', 'result.rank':'Posição', 'result.kingdom':'Reino',
+    'result.palaces':'Palácios', 'result.army':'Exército', 'result.alive':'Peças', 'result.status':'Estado', 'result.control':'Controle',
+    'card.pts':'{n} pts', 'card.palaces':'Palácios: {n}', 'card.eliminated':'Eliminado', 'card.alive':'Vivo',
+    'card.human':'🎮 Humano', 'card.ai':'🤖 IA', 'fmt.seconds':'{n}s',
+    'sel.hint':'Toque numa peça e depois numa casa verde', 'revive.zone':'REVIVER'
+  },
+  it: {
+    'lang.label':'🌐 Lingua', 'setup.title':'🏯 Scacchi dei Regni', 'setup.modeLabel':'Modalità rapida (Solo consigliato su telefono)',
+    'setup.presetSolo':'Sfida Solitaria', 'setup.presetSoloSub':'1 Umano + 7 IA',
+    'setup.presetDuo':'Due Giocatori', 'setup.presetDuoSub':'2 Umani + 6 IA',
+    'setup.presetFour':'Quattro Giocatori', 'setup.presetFourSub':'4 Umani + 4 IA',
+    'setup.presetAll':'Otto Giocatori', 'setup.presetAllSub':'8 Umani a turno',
+    'setup.controlLabel':'Controllo per regno (tocca per 🎮 Umano / 🤖 IA)',
+    'setup.colorLegend':'🟢 Verde = Umano ｜ ⚪ Grigio = IA',
+    'setup.aiDifficulty':'Livello IA', 'setup.diff1':'Facile', 'setup.diff2':'Medio', 'setup.diff3':'Difficile',
+    'setup.moveTime':'Tempo per mossa (s)', 'setup.totalRounds':'Turni totali',
+    'setup.start':'⚔️ Inizia partita', 'setup.rules':'📜 Regole',
+    'hud.waiting':'In attesa...', 'hud.round':'Turno',
+    'view.full':'Scacchiera intera', 'view.part':'Regione', 'view.regionSuffix':'',
+    'status.title':'📊 Stato partita', 'status.tapHint':'Tocca una scheda per la regione',
+    'status.roundLine':'Turno {r} / {t} · Tempo rimasto {s}',
+    'log.title':'📜 Registro mosse', 'log.latest':'Più recente prima',
+    'more.title':'⚙️ Azioni', 'more.undo':'↩️ Annulla', 'more.soundOn':'🔊 Audio attivo', 'more.soundOff':'🔇 Audio spento',
+    'more.rules':'📜 Regole', 'more.newGame':'🔄 Nuova partita',
+    'side.status':'🏯 Stato', 'side.factions':'⚔️ Regni', 'side.moveTime':'Tempo',
+    'side.undo':'Annulla', 'side.newGame':'Nuova', 'side.log':'Registro',
+    'tab.board':'Scacchiera', 'tab.status':'Stato', 'tab.log':'Log', 'tab.more':'Altro',
+    'ai.thinking':'🤖 L\'IA sta pensando...', 'rules.title':'📜 Regole del gioco', 'rules.close':'Chiudi',
+    'result.title':'🏆 Fine partita', 'result.roundsEnd':'⏱ Turni conclusi', 'result.playAgain':'🔄 Rigioca',
+    'result.win':'🏆 {k} unifica gli otto regni!', 'result.rank':'Posizione', 'result.kingdom':'Regno',
+    'result.palaces':'Palazzi', 'result.army':'Esercito', 'result.alive':'Pezzi', 'result.status':'Stato', 'result.control':'Controllo',
+    'card.pts':'{n} pt', 'card.palaces':'Palazzi: {n}', 'card.eliminated':'Eliminato', 'card.alive':'Vivo',
+    'card.human':'🎮 Umano', 'card.ai':'🤖 IA', 'fmt.seconds':'{n}s',
+    'sel.hint':'Tocca un pezzo proprio e una casella verde', 'revive.zone':'RISUSCITA'
+  },
+  ru: {
+    'lang.label':'🌐 Язык', 'setup.title':'🏯 Шахматы Сражающихся Царств', 'setup.modeLabel':'Быстрый режим (на телефоне рекомендуется «Одиночка»)',
+    'setup.presetSolo':'Одиночный вызов', 'setup.presetSoloSub':'1 Игрок + 7 ИИ',
+    'setup.presetDuo':'Два игрока', 'setup.presetDuoSub':'2 Игрока + 6 ИИ',
+    'setup.presetFour':'Четыре игрока', 'setup.presetFourSub':'4 Игрока + 4 ИИ',
+    'setup.presetAll':'Восемь игроков', 'setup.presetAllSub':'8 Игроков по очереди',
+    'setup.controlLabel':'Управление царствами (нажмите: 🎮 Игрок / 🤖 ИИ)',
+    'setup.colorLegend':'🟢 Зелёный = Игрок ｜ ⚪ Серый = ИИ',
+    'setup.aiDifficulty':'Уровень ИИ', 'setup.diff1':'Лёгкий', 'setup.diff2':'Средний', 'setup.diff3':'Сложный',
+    'setup.moveTime':'Время хода (сек)', 'setup.totalRounds':'Всего ходов',
+    'setup.start':'⚔️ Начать игру', 'setup.rules':'📜 Правила',
+    'hud.waiting':'Ожидание...', 'hud.round':'Раунд',
+    'view.full':'Вся доска', 'view.part':'Регион', 'view.regionSuffix':'',
+    'status.title':'📊 Ход игры', 'status.tapHint':'Нажмите на карту для перехода к региону',
+    'status.roundLine':'Раунд {r} / {t} · Осталось {s}',
+    'log.title':'📜 Журнал ходов', 'log.latest':'Сначала новые',
+    'more.title':'⚙️ Действия', 'more.undo':'↩️ Отменить', 'more.soundOn':'🔊 Звук вкл', 'more.soundOff':'🔇 Звук выкл',
+    'more.rules':'📜 Правила', 'more.newGame':'🔄 Новая игра',
+    'side.status':'🏯 Статус', 'side.factions':'⚔️ Царства', 'side.moveTime':'Время',
+    'side.undo':'Отменить', 'side.newGame':'Новая', 'side.log':'Журнал',
+    'tab.board':'Доска', 'tab.status':'Статус', 'tab.log':'Журнал', 'tab.more':'Ещё',
+    'ai.thinking':'🤖 ИИ думает...', 'rules.title':'📜 Правила игры', 'rules.close':'Закрыть',
+    'result.title':'🏆 Игра окончена', 'result.roundsEnd':'⏱ Раунды завершены', 'result.playAgain':'🔄 Ещё раз',
+    'result.win':'🏆 {k} объединяет восемь царств!', 'result.rank':'Место', 'result.kingdom':'Царство',
+    'result.palaces':'Дворцы', 'result.army':'Войско', 'result.alive':'Фигуры', 'result.status':'Статус', 'result.control':'Управление',
+    'card.pts':'{n} очк', 'card.palaces':'Дворцы: {n}', 'card.eliminated':'Уничтожено', 'card.alive':'В игре',
+    'card.human':'🎮 Игрок', 'card.ai':'🤖 ИИ', 'fmt.seconds':'{n}с',
+    'sel.hint':'Выберите свою фигуру, затем зелёную клетку', 'revive.zone':'ВОЗРОЖДЕНИЕ'
+  },
+  ar: {
+    'lang.label':'🌐 اللغة', 'setup.title':'🏯 شطرنج الممالك المتحاربة', 'setup.modeLabel':'وضع اللعب السريع (يُنصح بالفردي للهاتف)',
+    'setup.presetSolo':'تحدي فردي', 'setup.presetSoloSub':'1 لاعب + 7 ذكاء اصطناعي',
+    'setup.presetDuo':'لاعبان', 'setup.presetDuoSub':'2 لاعب + 6 ذكاء اصطناعي',
+    'setup.presetFour':'أربعة لاعبين', 'setup.presetFourSub':'4 لاعب + 4 ذكاء اصطناعي',
+    'setup.presetAll':'ثمانية لاعبين', 'setup.presetAllSub':'8 لاعبين بالتناوب',
+    'setup.controlLabel':'التحكم بكل مملكة (اضغط للتبديل 🎮 لاعب / 🤖 ذكاء اصطناعي)',
+    'setup.colorLegend':'🟢 أخضر = لاعب ｜ ⚪ رمادي = ذكاء اصطناعي',
+    'setup.aiDifficulty':'مستوى الذكاء', 'setup.diff1':'سهل', 'setup.diff2':'متوسط', 'setup.diff3':'صعب',
+    'setup.moveTime':'وقت النقلة (ث)', 'setup.totalRounds':'إجمالي الأدوار',
+    'setup.start':'⚔️ بدء اللعبة', 'setup.rules':'📜 القواعد',
+    'hud.waiting':'بانتظار البدء...', 'hud.round':'دور',
+    'view.full':'اللوحة كاملة', 'view.part':'منطقة',
+    'status.title':'📊 حالة المعركة', 'status.tapHint':'اضغط على بطاقة المملكة للانتقال',
+    'status.roundLine':'الدور {r} / {t} · الوقت المتبقي {s}',
+    'log.title':'📜 سجل النقلات', 'log.latest':'الأحدث أولاً',
+    'more.title':'⚙️ خيارات اللعبة', 'more.undo':'↩️ تراجع', 'more.soundOn':'🔊 الصوت مفعّل', 'more.soundOff':'🔇 الصوت مغلق',
+    'more.rules':'📜 القواعد', 'more.newGame':'🔄 لعبة جديدة',
+    'side.status':'🏯 الحالة', 'side.factions':'⚔️ الممالك', 'side.moveTime':'الوقت',
+    'side.undo':'تراجع', 'side.newGame':'جديدة', 'side.log':'السجل',
+    'tab.board':'اللوحة', 'tab.status':'الحالة', 'tab.log':'السجل', 'tab.more':'المزيد',
+    'ai.thinking':'🤖 الذكاء يفكر...', 'rules.title':'📜 قواعد اللعبة', 'rules.close':'إغلاق',
+    'result.title':'🏆 انتهت اللعبة', 'result.roundsEnd':'⏱ انتهت الأدوار', 'result.playAgain':'🔄 العب مجدداً',
+    'result.win':'🏆 {k} يوحّد الممالك الثماني!', 'result.rank':'الترتيب', 'result.kingdom':'المملكة',
+    'result.palaces':'القصور', 'result.army':'الجيش', 'result.alive':'القطع', 'result.status':'الحالة', 'result.control':'التحكم',
+    'card.pts':'{n} نقطة', 'card.palaces':'القصور: {n}', 'card.eliminated':'مُبادة', 'card.alive':'باقية',
+    'card.human':'🎮 لاعب', 'card.ai':'🤖 ذكاء', 'fmt.seconds':'{n} ث',
+    'sel.hint':'اختر قطعة من جيشك ثم اضغط مربعاً أخضر', 'revive.zone':'الإحياء'
+  }
+};
+
+// 全量词条 = 核心词条 + 扩展词条
+const EXTRA_ZH = {
+  'more.hintBody':'· 双指捏合可缩放棋盘，单指拖动可平移。<br>· 「全盘总览」看全局，「分区域」放大到某个国家附近再点棋子，落子更精准。<br>· 点下方「战况」里的任意势力卡，可直接把棋盘视角切到该国。<br>· 先点自己的棋子（绿色高亮为可走位置），再点目标格即可走子。',
+  'more.hintTitle':'<b>手机操作提示：</b><br>',
+  'sel.selected':'选中：{k} {p} ({pos}) · 绿色为可走位置',
+  'status.hint':'💡 王城数优先，同王城数比兵力分（兵1士1炮2马2相3车4）。吃掉敌方「王」即占领其王城并灭国。',
+  'rules.head1':'一、对局规则', 'rules.p1':'每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。',
+  'rules.head2':'二、胜利条件',
+  'rules.v1':'1. 对比王城占有数，王城占有数多者获胜。如王城数相同，则对比所剩兵力，兵力记分：兵1分、士1分、炮2分、马2分、相3分、车4分（每方原始分为15分）。',
+  'rules.v2':'2. 在局时内若有一方完成一统，则提前宣告游戏结束，依照被灭国顺序前后，依次对玩家进行排名，最先被灭国为最后一名，反之相反。',
+  'rules.v3':'3. 棋子若被吃，应置于复活区且应翻面，待一回合后方可再翻面复活。',
+  'rules.head3':'三、棋子走法',
+  'rules.pieces':'车：直线任意格，不可越子。马：走"日"字，不蹩脚。炮：直线翻山吃子，走子时不可越子。相：走"田"字（斜走两格）。士：斜走一格。兵：向前左右走一格，不可后退。王：横直斜走一格。',
+  'rules.head4':'四、回合顺序', 'rules.order':'秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。',
+  'alert.rounds':'总回合数请输入 1-1000 之间的整数！',
+  'alert.moveTime':'步时请输入 1-1000 之间的整数（秒）！',
+  'alert.noHuman':'请至少选择一个真人操作势力！',
+  'log.start':'游戏开始！真人势力：{humans}，步时{time}秒，回合{rounds}，AI 难度{diff}。',
+  'log.eliminated':'{k} 被消灭！全部棋子移出棋盘。',
+  'log.unify':'🏆 {k} 统一八国，获得最终胜利！',
+  'log.roundsEnd':'回合结束，游戏终止！',
+  'log.revive':'{k} 的{p} 在复活区复活（本步免疫）',
+  'log.kingCapture':'{a} 的{pa} 吃掉了 {b} 的王，{b} 王城归{a}所有！',
+  'log.capture':'{a} 的{pa} 吃掉了{b}的{pb}，{pb}归{a}所有（原{orig}），置于复活区等待一轮',
+  'log.timeout':'{k} 超时！跳过回合。',
+  'log.noMoves':'{k} 无子可走，跳过回合。',
+  'log.undo':'悔棋：恢复到上一步',
+  'log.welcome':'欢迎！先选对局模式，再点「开始游戏」。',
+  'revive.to':'归', 'revive.orig':'原',
+  'difficulty.label':'{d}'
+};
+const EXTRA_EN = {
+  'more.hintTitle':'<b>Phone controls:</b><br>',
+  'more.hintBody':'· Pinch with two fingers to zoom, drag with one finger to pan.<br>· "Full Board" shows the whole map; "Region" zooms into a faction for more accurate taps.<br>· Tap any faction card in "Status" to jump the board view there.<br>· Tap your own piece (green highlights legal moves), then tap the target cell.',
+  'sel.selected':'Selected: {k} {p} ({pos}) · Green = legal moves',
+  'status.hint':'💡 Palace count decides first; ties are broken by army score (Soldier 1, Advisor 1, Cannon 2, Horse 2, Elephant 3, Chariot 4). Capturing an enemy King seizes its palace and eliminates that faction.',
+  'rules.head1':'1. Match Rules', 'rules.p1':'Each turn has a shared time allowance split among the players still in the game. Running out of time forfeits that turn. Matches can also be limited by total rounds and elapsed time (commonly 30, 45 or 60 minutes).',
+  'rules.head2':'2. Victory Conditions',
+  'rules.v1':'1. The faction holding the most palaces wins. Ties are broken by remaining army score: Soldier 1, Advisor 1, Cannon 2, Horse 2, Elephant 3, Chariot 4 (15 points each at start).',
+  'rules.v2':'2. If one faction unifies the board before time runs out, the game ends early. Rankings follow elimination order: earliest eliminated ranks last.',
+  'rules.v3':'3. A captured piece is placed face-down in a revival zone and can be revived after one full round.',
+  'rules.head3':'3. Piece Moves',
+  'rules.pieces':'Chariot: any distance orthogonally, cannot jump. Horse: L-shape, no leg-blocking. Cannon: jumps exactly one piece to capture, moves like a Chariot otherwise. Elephant: two squares diagonally. Advisor: one square diagonally. Soldier: one square forward, left or right, never backward. King: one square in any direction within its palace.',
+  'rules.head4':'4. Turn Order', 'rules.order':'Qin → Zhao → Zhou → Yan → Qi → Han → Wei → Chu, repeating.',
+  'alert.rounds':'Please enter a whole number between 1 and 1000 for total rounds!',
+  'alert.moveTime':'Please enter a whole number between 1 and 1000 seconds for the move timer!',
+  'alert.noHuman':'Please select at least one human-controlled faction!',
+  'log.start':'Game started! Human: {humans}, timer {time}s, rounds {rounds}, AI level {diff}.',
+  'log.eliminated':'{k} has been eliminated! All its pieces leave the board.',
+  'log.unify':'🏆 {k} unifies the eight states and wins!',
+  'log.roundsEnd':'Rounds complete, game over!',
+  'log.revive':'{k}\'s {p} revived from the revival zone (immune this turn)',
+  'log.kingCapture':'{a}\'s {pa} captured {b}\'s King; {b}\'s palace now belongs to {a}!',
+  'log.capture':'{a}\'s {pa} captured {b}\'s {pb}; {pb} joins {a} (formerly {orig}) and waits one round in the revival zone',
+  'log.timeout':'{k} ran out of time and forfeits the turn.',
+  'log.noMoves':'{k} has no legal moves and skips the turn.',
+  'log.undo':'Undo: reverted to the previous move',
+  'log.welcome':'Welcome! Choose a match mode, then tap "Start Game".',
+  'revive.to':'→', 'revive.orig':'ex-',
+  'difficulty.label':'{d}'
+};
+const I18N = {};
+Object.keys(CORE).forEach(c => { I18N[c] = {...CORE[c]}; });
+I18N.zh = {...CORE.zh, ...EXTRA_ZH};
+I18N.en = {...CORE.en, ...EXTRA_EN};
+const TURN_EXTRA = {
+  'zh-TW':['{who} {k} 行棋','{who} {k} 行棋','🏁 遊戲結束'],
+  ja:['{who} {k} の番','{who} {k} の番','🏁 ゲーム終了'],
+  ko:['{who} {k} 차례','{who} {k} 차례','🏁 게임 종료'],
+  fr:['{who} {k} joue','{who} {k} joue','🏁 Partie terminée'],
+  de:['{who} {k} am Zug','{who} {k} am Zug','🏁 Spielende'],
+  es:['{who} {k} juega','{who} {k} juega','🏁 Fin de la partida'],
+  pt:['{who} {k} joga','{who} {k} joga','🏁 Fim de jogo'],
+  it:['{who} {k} gioca','{who} {k} gioca','🏁 Fine partita'],
+  ru:['Ход: {who} {k}','Ход: {who} {k}','🏁 Игра окончена'],
+  ar:['{who} {k} يلعب','{who} {k} يلعب','🏁 انتهت اللعبة']
+};
+Object.keys(TURN_EXTRA).forEach(c=>{
+  const a=TURN_EXTRA[c];
+  I18N[c] = Object.assign({}, I18N[c], {'turn.human':a[0],'turn.ai':a[1],'turn.over':a[2]});
+});
+
+const KINGDOM_FULL = {
+  zh:  {qin:'秦',yan:'燕',zhao:'赵',zhou:'周',wei:'魏',chu:'楚',han:'韩',qi:'齐'},
+  'zh-TW':{qin:'秦',yan:'燕',zhao:'趙',zhou:'周',wei:'魏',chu:'楚',han:'韓',qi:'齊'},
+  en:  {qin:'Qin',yan:'Yan',zhao:'Zhao',zhou:'Zhou',wei:'Wei',chu:'Chu',han:'Han',qi:'Qi'}
+};
+const KINGDOM_SHORT = {
+  zh:  {qin:'秦',yan:'燕',zhao:'赵',zhou:'周',wei:'魏',chu:'楚',han:'韩',qi:'齐'},
+  'zh-TW':{qin:'秦',yan:'燕',zhao:'趙',zhou:'周',wei:'魏',chu:'楚',han:'韓',qi:'齊'},
+  en:  {qin:'QN',yan:'YN',zhao:'ZH',zhou:'ZU',wei:'WE',chu:'CH',han:'HA',qi:'QI'}
+};
+const PIECE_LABELS_BY_LANG = {
+  zh:  {king:'王',shi:'士',xiang:'相',ma:'馬',pao:'炮',che:'車',bing:'兵'},
+  'zh-TW':{king:'王',shi:'士',xiang:'相',ma:'馬',pao:'炮',che:'車',bing:'兵'},
+  en:  {king:'K',shi:'A',xiang:'E',ma:'H',pao:'C',che:'R',bing:'S'}
+};
+const DIFF_LABELS = {
+  zh:['初级','中级','高级'], 'zh-TW':['初級','中級','高級'], en:['Easy','Medium','Hard'],
+  ja:['初級','中級','上級'], ko:['초급','중급','고급']
+};
+
+let currentLang = 'zh';
+let langAuto = true;
+
+function baseLangOf(code){
+  const c=(code||'').toLowerCase();
+  if(c.startsWith('zh')) return c.includes('tw')||c.includes('hk')||c.includes('mo')||c.includes('hant') ? 'zh-TW' : 'zh';
+  return c.split('-')[0];
+}
+function resolveLang(raw){
+  const c=(raw||'').trim();
+  if(c==='auto'||!c) return baseLangOf(navigator.language||'zh');
+  if(I18N[c]) return c;
+  const b=baseLangOf(c);
+  if(I18N[b]) return b;
+  return 'en';
+}
+function t(key, vars){
+  let s=(I18N[currentLang]&&I18N[currentLang][key]) ?? I18N.en[key] ?? I18N.zh[key] ?? key;
+  if(vars) Object.keys(vars).forEach(k=>{ s=String(s).split('{'+k+'}').join(String(vars[k])); });
+  return s;
+}
+function kName(id){return (KINGDOM_FULL[currentLang]||KINGDOM_FULL.en)[id] || KINGDOM_FULL.en[id] || id;}
+function kShort(id){return (KINGDOM_SHORT[currentLang]||KINGDOM_SHORT.en)[id] || KINGDOM_SHORT.en[id] || id;}
+function pLabel(type){return (PIECE_LABELS_BY_LANG[currentLang]||PIECE_LABELS_BY_LANG.en)[type] || PIECE_LABELS_BY_LANG.en[type] || type;}
+function diffLabel(i){return (DIFF_LABELS[currentLang]||DIFF_LABELS.en)[i-1] || DIFF_LABELS.en[i-1] || String(i);}
+function isCJK(){return CJK_LANGS.has(baseLangOf(currentLang));}
+function isFullLang(){return FULL_LANGS.has(currentLang);}
+
+function initLangSelectors(){
+  document.querySelectorAll('.lang-select').forEach(sel=>{
+    sel.innerHTML='';
+    const gFull=document.createElement('optgroup'); gFull.label='★ '+(currentLang==='en'?'Full translation':'完整翻译');
+    const gCore=document.createElement('optgroup'); gCore.label='+ '+(currentLang==='en'?'Core UI (English fallback)':'核心界面（其余英文）');
+    LANGS.forEach(l=>{
+      const o=document.createElement('option');
+      o.value=l.code;
+      o.textContent=l.name + (FULL_LANGS.has(l.code) ? ' ★' : (l.code==='auto' ? '' : ' +'));
+      (l.code==='auto'||FULL_LANGS.has(l.code)?gFull:gCore).appendChild(o);
+    });
+    sel.appendChild(gFull);sel.appendChild(gCore);
+    sel.value=langAuto?'auto':currentLang;
+    sel.onchange=()=>setLanguage(sel.value);
+  });
+}
+function setLanguage(code, keepAuto){
+  langAuto = (code==='auto') && !keepAuto;
+  currentLang = code==='auto' ? resolveLang('auto') : resolveLang(code);
+  try{ localStorage.setItem('zg_chess_lang', code); }catch(e){}
+  const html=document.documentElement;
+  html.lang=currentLang;
+  html.dir=RTL_LANGS.has(baseLangOf(currentLang))?'rtl':'ltr';
+  document.body.className = (isCJK()?'lang-cjk':'lang-latin') + (RTL_LANGS.has(baseLangOf(currentLang))?' lang-rtl':'');
+  document.title = t('setup.title').replace(/^🏯\s*/,'') + (currentLang==='en'?' · Warring States Chess':'');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML=t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{ el.title=t(el.dataset.i18nTitle); });
+  document.querySelectorAll('.lang-select').forEach(s=>{ s.value=code==='auto'?'auto':currentLang; });
+  // 重绘动态内容
+  if(typeof applyPreset==='function'){
+    const active=document.querySelector('#preset-row .preset-btn.active');
+    if(active) applyPreset(active.dataset.preset);
+  }
+  if(typeof updateUI==='function') updateUI();
+  if(typeof updateSelInfo==='function') updateSelInfo();
+  if(typeof renderRoundLine==='function') renderRoundLine();
+  if(typeof renderLogs==='function') renderLogs();
+  if(typeof renderRegionBar==='function') renderRegionBar();
+  if(typeof drawBoard==='function') drawBoard();
+  if(typeof renderMusicBtn==='function') renderMusicBtn();
+  if(typeof refreshResult==='function') refreshResult();
+  if(typeof refreshShareUI==='function') refreshShareUI();
+}
+
+// ==================== 常量 ====================
+const COLS = "ABCDEFGHIJKLMNOPQRSTU";
+const CELL = 30, MARGIN = 32, PIECE_R = 12;
+const N = 20;
+const BOARD_PX = N * CELL;
+const CANVAS_W = BOARD_PX + MARGIN * 2;
+const CANVAS_H = BOARD_PX + MARGIN * 2;
+
+const KINGDOMS = [
+  {id:'qin',name:'秦',color:'#DC2626',bg:'#FEE2E2'},
+  {id:'yan',name:'燕',color:'#EA580C',bg:'#FED7AA'},
+  {id:'zhao',name:'赵',color:'#7C3AED',bg:'#EDE9FE'},
+  {id:'zhou',name:'周',color:'#2563EB',bg:'#DBEAFE'},
+  {id:'wei',name:'魏',color:'#D97706',bg:'#FEF3C7'},
+  {id:'chu',name:'楚',color:'#DB2777',bg:'#FCE7F3'},
+  {id:'han',name:'韩',color:'#16A34A',bg:'#DCFCE7'},
+  {id:'qi',name:'齐',color:'#0891B2',bg:'#CFFAFE'},
+];
+const K_NAMES = KINGDOMS.map(k=>k.name);
+const PALACES = {
+  qin:[0,0,4,4],yan:[17,0,20,4],zhao:[5,5,9,9],zhou:[11,5,15,9],
+  han:[11,11,15,15],wei:[5,11,9,15],qi:[16,16,20,20],chu:[0,16,4,20]
+};
+const TERRAIN = new Set(['D4','K4','R4','G5','O5','D11','R11','E15','Q15','G17','O17','D18','K18','R18','K8','K9','K10','K12','K13','K14','H11','I11','J11','L11','M11','N11','H2','M2','T8','T14','M20','H20','B8','B14','P19','C16','F3','P3','F19','Q7']);
+const REVIVAL_ZONES = [
+  {c1:8,  r1:0,  c2:11, r2:2 },
+  {c1:18, r1:8,  c2:20, r2:12},
+  {c1:8,  r1:18, c2:11, r2:20},
+  {c1:0,  r1:8,  c2:2,  r2:12},
+];
+const PIECE_SCORE = {king:0,bing:1,shi:1,pao:2,ma:2,xiang:3,che:4};
+const PIECE_LABEL = PIECE_LABELS_BY_LANG.en;
+const PRESETS = {
+  solo:['qin'],
+  duo:['qin','qi'],
+  four:['qin','zhao','qi','chu'],
+  all:KINGDOMS.map(k=>k.id)
+};
+
+function makePieces(){
+  const ps=[],A=(k,t,c,r)=>ps.push({kingdom:k,type:t,col:c,row:r,alive:true,revival:0,_justRevived:false,_public:false});
+  A('qin','king',0,0);A('qin','shi',1,0);A('qin','xiang',2,0);A('qin','ma',3,0);A('qin','che',4,0);A('qin','bing',6,0);A('qin','pao',1,2);A('qin','bing',0,3);A('qin','bing',4,3);
+  A('yan','king',20,0);A('yan','bing',17,0);A('yan','shi',20,1);A('yan','pao',18,1);A('yan','xiang',20,2);A('yan','ma',20,3);A('yan','che',20,4);A('yan','bing',20,6);A('yan','bing',17,4);
+  A('zhao','king',7,7);A('zhao','bing',5,5);A('zhao','bing',7,5);A('zhao','xiang',6,6);A('zhao','shi',8,6);A('zhao','ma',6,8);A('zhao','pao',8,8);A('zhao','che',9,9);A('zhao','bing',5,7);
+  A('zhou','king',13,7);A('zhou','bing',13,5);A('zhou','bing',15,5);A('zhou','shi',12,6);A('zhou','xiang',14,6);A('zhou','bing',15,7);A('zhou','pao',12,8);A('zhou','ma',14,8);A('zhou','che',11,9);
+  A('qi','king',20,20);A('qi','shi',19,20);A('qi','xiang',18,20);A('qi','ma',17,20);A('qi','che',16,20);A('qi','bing',14,20);A('qi','bing',20,17);A('qi','bing',16,17);A('qi','pao',19,18);
+  A('han','king',13,13);A('han','che',11,11);A('han','pao',12,12);A('han','ma',14,12);A('han','bing',15,13);A('han','shi',12,14);A('han','xiang',14,14);A('han','bing',13,15);A('han','bing',15,15);
+  A('chu','king',0,20);A('chu','shi',0,19);A('chu','xiang',0,18);A('chu','ma',0,17);A('chu','che',0,16);A('chu','bing',0,14);A('chu','pao',2,19);A('chu','bing',3,16);A('chu','bing',3,20);
+  A('wei','king',7,13);A('wei','che',9,11);A('wei','pao',8,12);A('wei','ma',6,12);A('wei','bing',5,13);A('wei','shi',8,14);A('wei','xiang',6,14);A('wei','bing',7,15);A('wei','bing',5,15);
+  return ps;
+}
+
+// ==================== 全局状态 ====================
+let pieces=[],currentRound=1,totalRounds=30,moveTime=20;
+let currentPlayerIdx=0,turnOrder=[],eliminated=new Set();
+let capturedPalaces={};
+let selectedPiece=null,validMoves=[],moveHistory=[];
+let gameStarted=false,gameOver=false;
+let humanKingdoms=new Set(),playerKingdom=null,aiDifficulty=2;
+let timerInterval=null,timePerPlayer=0,timeRemaining=0,turnStartTime=0;
+let aiActive=false,aiTimeout=null;
+let audioCtx=null,bgmOn=true,sfxOn=true;
+let activeTab='board',viewMode='full',activeFocus=null;
+let cam={zoom:1,cx:CANVAS_W/2,cy:CANVAS_H/2};
+let viewSize=360,viewDpr=1;
+
+// ==================== Canvas ====================
+const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
+function px(c){return MARGIN+c*CELL;}
+function py(r){return MARGIN+r*CELL;}
+function pt(c,r){return{col:Math.round((c-MARGIN)/CELL),row:Math.round((r-MARGIN)/CELL)};}
+
+function clampCam(){
+  const s=(viewSize/CANVAS_W)*cam.zoom || 1;
+  const half=viewSize/(2*s);
+  const minC=half<=CANVAS_W/2?half:CANVAS_W/2;
+  const maxC=half<=CANVAS_W/2?CANVAS_W-half:CANVAS_W/2;
+  cam.cx=Math.max(minC,Math.min(maxC,cam.cx));
+  cam.cy=Math.max(minC,Math.min(maxC,cam.cy));
+}
+function layoutBoard(){
+  const vp=document.getElementById('board-viewport');
+  if(!vp||vp.clientWidth===0)return;
+  const availW=vp.clientWidth-4;
+  const top=(activeTab==='board')?vp.getBoundingClientRect().top:0;
+  const availH=Math.max(180,window.innerHeight-top-68);
+  const size=Math.max(180,Math.floor(Math.min(availW,availH)));
+  viewDpr=Math.min(window.devicePixelRatio||1,3);
+  viewSize=size;
+  canvas.style.width=size+'px';canvas.style.height=size+'px';
+  canvas.width=Math.round(size*viewDpr);canvas.height=Math.round(size*viewDpr);
+  clampCam();drawBoard();
+}
+function setViewMode(mode,kid){
+  viewMode=mode;
+  document.querySelectorAll('#view-seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
+  if(mode==='part'){
+    const target=kid||activeFocus||playerKingdom||'qin';
+    focusKingdom(target,false);
+  }else{
+    cam.zoom=1;cam.cx=CANVAS_W/2;cam.cy=CANVAS_H/2;activeFocus=null;
+    document.querySelectorAll('#region-bar .region-chip').forEach(c=>c.classList.remove('active'));
+    clampCam();drawBoard();
+  }
+}
+function focusKingdom(kid,switchTab){
+  const pal=PALACES[kid];if(!pal)return;
+  activeFocus=kid;viewMode='part';
+  document.querySelectorAll('#view-seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.view==='part'));
+  cam.zoom=2.3;
+  cam.cx=(pal[0]+pal[2])/2*CELL+MARGIN;
+  cam.cy=(pal[1]+pal[3])/2*CELL+MARGIN;
+  document.querySelectorAll('#region-bar .region-chip').forEach(c=>c.classList.toggle('active',c.dataset.kid===kid));
+  clampCam();drawBoard();
+  if(switchTab)showTab('board');
+}
+function zoomBy(f){
+  cam.zoom=Math.max(.9,Math.min(4.5,cam.zoom*f));
+  if(cam.zoom<=1.02)viewMode='full';
+  clampCam();drawBoard();
+}
+function resetCamera(){setViewMode(window.innerWidth>=980?'full':'part',playerKingdom);}
+function boardPosFromClient(clientX,clientY){
+  const rect=canvas.getBoundingClientRect();
+  const cssX=clientX-rect.left,cssY=clientY-rect.top;
+  const s=(viewSize/CANVAS_W)*cam.zoom;
+  const bx=(cssX-viewSize/2)/s+cam.cx;
+  const by=(cssY-viewSize/2)/s+cam.cy;
+  const pos=pt(bx,by);
+  if(pos.col<0||pos.col>N||pos.row<0||pos.row>N)return null;
+  if(Math.hypot(bx-px(pos.col),by-py(pos.row))>CELL*.55)return null;
+  return pos;
+}
+
+// ==================== 工具函数 ====================
+function isTerrain(c,r){return TERRAIN.has(COLS[c]+(r+1));}
+function inPalace(k,c,r){const p=PALACES[k];return p&&c>=p[0]&&c<=p[2]&&r>=p[1]&&r<=p[3];}
+function inBounds(c,r){return c>=0&&c<=N&&r>=0&&r<=N;}
+function pieceAt(c,r){return pieces.find(p=>p.alive&&!p._justRevived&&p.col===c&&p.row===r);}
+function alivePieceAt(c,r){return pieces.find(p=>p.alive&&p.col===c&&p.row===r);}
+function getScore(kid){
+  let s=0;pieces.forEach(p=>{if(p.kingdom===kid&&p.alive&&p.type!=='king')s+=PIECE_SCORE[p.type]||0;});
+  return s;
+}
+function getPalCount(kid){
+  let c=eliminated.has(kid)?0:1;
+  Object.values(capturedPalaces).forEach(v=>{if(v===kid)c++;});
+  return c;
+}
+function kIdx(kid){return KINGDOMS.findIndex(k=>k.id===kid);}
+const LEFT_KINGDOMS = ['qin','yan','zhao','zhou'].map(id=>KINGDOMS.find(k=>k.id===id));
+const RIGHT_KINGDOMS = ['wei','chu','han','qi'].map(id=>KINGDOMS.find(k=>k.id===id));
+function renderKCard(k,compact){
+  const elim=eliminated.has(k.id),isHuman=humanKingdoms.has(k.id);
+  const cur=gameStarted&&!gameOver&&turnOrder[currentPlayerIdx]===k.id;
+  if(compact){
+    return`<div class="kingdom-card${elim?' kingdom-elim':''}${isHuman?' kingdom-player':''}${cur?' kingdom-current':''}">
+      <div class="kingdom-dot" style="background:${k.color};"></div>
+      <span class="kingdom-name" style="color:${k.color};">${kName(k.id)}</span>
+      <span style="font-size:11px;">${isHuman?'🎮':'🤖'}</span>
+      <span class="kingdom-score">${t('card.pts',{n:getScore(k.id)})}</span>
+      <div class="kingdom-meta"><span>${t('card.palaces',{n:getPalCount(k.id)})}</span><span>${elim?'<b style="color:red;">'+t('card.eliminated')+'</b>':t('card.alive')}</span></div>
+    </div>`;
+  }
+  return`<div class="kingdom-card${elim?' kingdom-elim':''}${isHuman?' kingdom-player':''}${cur?' kingdom-current':''}">
+    <div class="kingdom-dot" style="background:${k.color};"></div>
+    <span class="kingdom-name" style="color:${k.color};">${kName(k.id)} ${isHuman?'🎮':'🤖'}</span>
+    <span style="font-size:10px;color:#888;">${t('card.palaces',{n:getPalCount(k.id)})}</span>
+    <span class="kingdom-score">${t('card.pts',{n:getScore(k.id)})}</span>
+    ${elim?'<span style="color:red;font-size:10px;">'+t('card.eliminated')+'</span>':''}
+  </div>`;
+}
+function makeTurnOrder(rnd){return ['qin','zhao','zhou','yan','qi','han','wei','chu'];}
+
+function renderRegionBar(){
+  const rb=document.getElementById('region-bar'); if(!rb) return;
+  rb.innerHTML='';
+  KINGDOMS.forEach(k=>{
+    const c=document.createElement('button');
+    c.className='region-chip'+(activeFocus===k.id&&viewMode==='part'?' active':'');
+    c.dataset.kid=k.id;
+    c.innerHTML=`<span class="dot" style="background:${k.color}"></span>${kName(k.id)}${t('view.regionSuffix')}`;
+    c.onclick=()=>focusKingdom(k.id,true);
+    rb.appendChild(c);
+  });
+  document.querySelectorAll('#region-bar .region-chip').forEach(c=>c.classList.toggle('active',viewMode==='part'&&c.dataset.kid===activeFocus));
+}
+
+// ==================== 走法生成 ====================
+function getMoves(piece){
+  const m=[],{col,row,type,kingdom}=piece;
+  function blockAt(c,r){return pieceAt(c,r);}
+  function ok(c,r){
+    if(!inBounds(c,r)||isTerrain(c,r))return false;
+    const t=blockAt(c,r);
+    if(t&&t.kingdom===kingdom)return false;
+    return true;
+  }
+  function add(c,r){if(ok(c,r))m.push({col:c,row:r,cap:!!blockAt(c,r)});}
+  if(type==='king'){
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc,dr])=>{
+      const nc=col+dc,nr=row+dr;
+      if(inBounds(nc,nr)&&inPalace(kingdom,nc,nr)&&!isTerrain(nc,nr)){
+        const t=blockAt(nc,nr);
+        if(!t||t.kingdom!==kingdom)m.push({col:nc,row:nr,cap:!!t});
+      }
+    });
+  }else if(type==='bing'){
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc,dr])=>add(col+dc,row+dr));
+  }else if(type==='shi'){
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dc,dr])=>add(col+dc,row+dr));
+  }else if(type==='xiang'){
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dc,dr])=>{
+      const ec=col+dc,er=row+dr;
+      if(!inBounds(ec,er)||isTerrain(ec,er)||blockAt(ec,er))return;
+      add(col+dc*2,row+dr*2);
+    });
+  }else if(type==='ma'){
+    [{leg:[1,0],a:[2,1],b:[2,-1]},{leg:[-1,0],a:[-2,1],b:[-2,-1]},{leg:[0,1],a:[1,2],b:[-1,2]},{leg:[0,-1],a:[1,-2],b:[-1,-2]}].forEach(({leg,a,b})=>{
+      const lc=col+leg[0],lr=row+leg[1];
+      if(!inBounds(lc,lr)||isTerrain(lc,lr)||blockAt(lc,lr))return;
+      [a,b].forEach(([dc,dr])=>add(col+dc,row+dr));
+    });
+  }else if(type==='che'){
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc,dr])=>{
+      let c=col+dc,r=row+dr;
+      while(inBounds(c,r)){
+        if(isTerrain(c,r))break;
+        const t=blockAt(c,r);
+        if(t){if(t.kingdom!==kingdom)m.push({col:c,row:r,cap:true});break;}
+        m.push({col:c,row:r,cap:false});c+=dc;r+=dr;
+      }
+    });
+  }else if(type==='pao'){
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc,dr])=>{
+      let c=col+dc,r=row+dr;
+      while(inBounds(c,r)&&!isTerrain(c,r)&&!blockAt(c,r)){m.push({col:c,row:r,cap:false});c+=dc;r+=dr;}
+      let mt=false;
+      while(inBounds(c,r)){
+        if(isTerrain(c,r))break;
+        const t=blockAt(c,r);
+        if(!mt){if(t)mt=true;}
+        else{if(t){if(t.kingdom!==kingdom)m.push({col:c,row:r,cap:true});break;}}
+        c+=dc;r+=dr;
+      }
+    });
+  }
+  return m;
+}
+
+// ==================== 游戏逻辑 ====================
+function checkKing(kid){return pieces.some(p=>p.kingdom===kid&&p.type==='king'&&p.alive);}
+function eliminateKingdom(kid){
+  if(eliminated.has(kid))return;
+  eliminated.add(kid);
+  pieces.forEach(p=>{
+    if(p.kingdom===kid&&p.alive){p.alive=false;p.revival=0;p._justRevived=false;p._public=false;}
+  });
+  log('log.eliminated',{k:'@k:'+kid});
+}
+function checkWin(){
+  const act=KINGDOMS.filter(k=>!eliminated.has(k.id));
+  if(act.length<=1){
+    gameOver=true;stopTimer();stopBGM();sfxGameOver();
+    if(act.length===1)log('log.unify',{k:'@k:'+act[0].id});
+    showResult(act.length===1?act[0].id:null);
+    return true;
+  }
+  return false;
+}
+function endByRounds(){
+  gameOver=true;stopTimer();stopBGM();sfxGameOver();
+  log('log.roundsEnd');
+  showResult(null);
+}
+let lastResultWinner=null;
+function refreshResult(){
+  if(document.getElementById('result-overlay').style.display!=='flex')return;
+  const winner=lastResultWinner;
+  const sc=KINGDOMS.map((k,i)=>({
+    id:k.id,name:kName(k.id),color:k.color,
+    pal:getPalCount(k.id),pts:getScore(k.id),
+    elim:eliminated.has(k.id),human:humanKingdoms.has(k.id),
+    aliveCount:pieces.filter(p=>p.alive&&p.kingdom===k.id).length
+  }));
+  sc.sort((a,b)=>(a.elim?1:0)-(b.elim?1:0)||b.pal-a.pal||b.pts-a.pts);
+  document.getElementById('result-title').textContent=winner?t('result.win',{k:kName(winner)}):t('result.roundsEnd');
+  const medals=['🥇','🥈','🥉'];
+  let html=`<table class="result-table"><thead><tr><th>${t('result.rank')}</th><th>${t('result.kingdom')}</th><th>${t('result.palaces')}</th><th>${t('result.army')}</th><th>${t('result.alive')}</th><th>${t('result.status')}</th><th>${t('result.control')}</th></tr></thead><tbody>`;
+  sc.forEach((s,i)=>{
+    const el=s.elim?' elim-row':'',medal=i<3?`<span class="result-medal">${medals[i]}</span> `:'';
+    html+=`<tr class="${el}">
+      <td>${medal}${i+1}</td>
+      <td style="color:${s.color};font-weight:bold;">${s.name}</td>
+      <td>${s.pal}</td><td>${s.pts}</td><td>${s.aliveCount}</td>
+      <td>${s.elim?'<span style="color:red;">'+t('card.eliminated')+'</span>':'<span style="color:green;">'+t('card.alive')+'</span>'}</td>
+      <td><span class="result-badge ${s.human?'human':'ai'}">${s.human?t('card.human'):t('card.ai')}</span></td>
+    </tr>`;
+  });
+  html+='</tbody></table>';
+  document.getElementById('result-body').innerHTML=html;
+  document.getElementById('result-overlay').style.display='flex';
+  updateUI();drawBoard();
+}
+function showResult(winner){ lastResultWinner=winner; document.getElementById('result-overlay').style.display='flex'; refreshResult(); }
+function advanceNext(){
+  currentPlayerIdx++;
+  while(currentPlayerIdx<turnOrder.length&&eliminated.has(turnOrder[currentPlayerIdx]))currentPlayerIdx++;
+  if(currentPlayerIdx>=turnOrder.length){
+    currentRound++;
+    if(totalRounds>0&&currentRound>totalRounds){endByRounds();return false;}
+    currentPlayerIdx=0;turnOrder=makeTurnOrder(currentRound);
+    while(currentPlayerIdx<turnOrder.length&&eliminated.has(turnOrder[currentPlayerIdx]))currentPlayerIdx++;
+    if(currentPlayerIdx>=turnOrder.length){checkWin();return false;}
+  }
+  return true;
+}
+function advanceTurn(){
+  if(gameOver)return;
+  pieces.forEach(p=>{
+    if(p._justRevived)p._justRevived=false;
+    if(!p.alive&&p.revival>0){
+      p.revival--;
+      if(p.revival===0){
+        p.alive=true;p._justRevived=true;p._public=false;
+        sfxRevive();
+        log('log.revive',{k:'@k:'+p.kingdom,p:'@p:'+p.type});
+      }
+    }
+  });
+  KINGDOMS.forEach(k=>{if(!eliminated.has(k.id)&&!checkKing(k.id))eliminateKingdom(k.id);});
+  if(checkWin())return;
+  if(!advanceNext())return;
+  setupTurn();
+}
+function setupTurn(){
+  if(gameOver)return;
+  selectedPiece=null;validMoves=[];
+  timePerPlayer=moveTime*1000;timeRemaining=timePerPlayer;
+  turnStartTime=Date.now();
+  const curKid=turnOrder[currentPlayerIdx];
+  // 分区域模式下自动跟随当前真人势力的区域
+  if(viewMode==='part'&&curKid&&humanKingdoms.has(curKid)&&activeTab==='board'){
+    focusKingdom(curKid,false);
+  }
+  updateUI();drawBoard();startTimer();
+  if(curKid&&!humanKingdoms.has(curKid)&&!eliminated.has(curKid))scheduleAI();
+}
+
+// ==================== 计时器 ====================
+function startTimer(){
+  stopTimer();
+  timerInterval=setInterval(()=>{
+    const e=Date.now()-turnStartTime;
+    timeRemaining=Math.max(0,timePerPlayer-e);
+    updateTimerDisplay();
+    if(timeRemaining<=0){stopTimer();sfxTimeout();log('log.timeout',{k:'@cur'});advanceTurn();}
+  },200);
+}
+function stopTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;}}
+function fmtTime(ms){const s=Math.ceil(ms/1000),m=Math.floor(s/60),se=s%60;return m>0?`${m}:${String(se).padStart(2,'0')}`:t('fmt.seconds',{n:se});}
+function renderRoundLine(){
+  const el=document.getElementById('round-line-m');if(!el)return;
+  el.textContent=gameStarted?t('status.roundLine',{r:currentRound,t:totalRounds>0?totalRounds:'∞',s:fmtTime(timeRemaining)}):t('hud.waiting');
+}
+function updateTimerDisplay(){
+  const txt=fmtTime(timeRemaining),c=timeRemaining<5000?'#d4380d':'#333';
+  [['timer-display',txt],['timer-desktop',txt],['timer-mobile',txt]].forEach(([id,v])=>{
+    const el=document.getElementById(id);if(el){el.textContent=v;el.style.color=c;}
+  });
+  const rl=document.getElementById('round-line-m');
+  if(rl&&gameStarted) rl.textContent=t('status.roundLine',{r:currentRound,t:totalRounds>0?totalRounds:'∞',s:txt});
+}
+function getCurName(){return currentPlayerIdx<turnOrder.length?kName(turnOrder[currentPlayerIdx]):'';}
+
+// ==================== 移动执行 ====================
+function doMove(piece,toCol,toRow){
+  const target=pieceAt(toCol,toRow);
+  const fc=piece.col,fr=piece.row;
+  moveHistory.push({piece,fc,fr,toCol,toRow,target:target?{...target}:null,round:currentRound,pIdx:currentPlayerIdx,elim:new Set(eliminated),cps:{...capturedPalaces}});
+  piece.col=toCol;piece.row=toRow;
+  if(target){
+    if(target.type==='king'){
+      capturedPalaces[target.kingdom]=piece.kingdom;
+      target.alive=false;
+      eliminateKingdom(target.kingdom);
+      sfxKingDie();sfxOccupy();
+      log('log.kingCapture',{a:'@k:'+piece.kingdom,pa:'@p:'+piece.type,b:'@k:'+target.kingdom});
+    }else{
+      sfxCapture();
+      const origKid=target.kingdom;
+      target._origKingdom=target.kingdom;
+      target.kingdom=piece.kingdom;
+      target.alive=false;target._public=false;target._justRevived=false;
+      let placed=false;
+      const zOrder=[0,1,2,3].sort(()=>Math.random()-.5);
+      for(const zi of zOrder){
+        const z=REVIVAL_ZONES[zi];
+        for(let r=z.r1;r<=z.r2&&!placed;r++){
+          for(let c=z.c1;c<=z.c2&&!placed;c++){
+            if(!pieces.some(pp=>pp!==target&&pp.col===c&&pp.row===r)){
+              target.col=c;target.row=r;placed=true;
+            }
+          }
+        }
+        if(placed)break;
+      }
+      if(!placed){const z=REVIVAL_ZONES[0];target.col=z.c1;target.row=z.r1;}
+      target.revival=8;
+      log('log.capture',{a:'@k:'+piece.kingdom,pa:'@p:'+piece.type,b:'@k:'+origKid,pb:'@p:'+target.type,orig:'@k:'+origKid});
+    }
+  }else{sfxMove();}
+  selectedPiece=null;validMoves=[];
+  KINGDOMS.forEach(k=>{if(!eliminated.has(k.id)&&!checkKing(k.id))eliminateKingdom(k.id);});
+  if(checkWin()){drawBoard();return;}
+  advanceTurn();
+}
+function undoMove(){
+  if(!gameStarted||gameOver||moveHistory.length===0)return;
+  const last=moveHistory.pop();
+  last.piece.col=last.fc;last.piece.row=last.fr;
+  if(last.target){
+    const tp=pieces.find(p=>!p.alive&&p.kingdom===last.target.kingdom&&p.type===last.target.type&&p.col===last.target.col&&p.row===last.target.row);
+    if(tp){tp.alive=true;tp.revival=0;tp._justRevived=false;tp._public=false;tp.col=last.toCol;tp.row=last.toRow;
+      if(tp._origKingdom){tp.kingdom=tp._origKingdom;delete tp._origKingdom;}}
+  }
+  eliminated=last.elim;capturedPalaces=last.cps;
+  currentRound=last.round;currentPlayerIdx=last.pIdx;turnOrder=makeTurnOrder(currentRound);
+  selectedPiece=null;validMoves=[];
+  log('log.undo');setupTurn();
+}
+
+// ==================== AI 引擎 ====================
+function aiEvaluateMove(piece,move){
+  let score=0;
+  const cap=pieceAt(move.col,move.row);
+  if(cap){
+    if(cap.type==='king')score+=10000;
+    else score+=PIECE_SCORE[cap.type]*80;
+  }
+  const dcol=Math.abs(move.col-10),drow=Math.abs(move.row-10);
+  score+=Math.max(0,10-dcol-drow)*2;
+  KINGDOMS.forEach(k=>{if(k.id!==piece.kingdom&&!eliminated.has(k.id)&&inPalace(k.id,move.col,move.row))score+=15;});
+  if(piece.type!=='king'&&inPalace(piece.kingdom,piece.col,piece.row)&&!inPalace(piece.kingdom,move.col,move.row))score-=5;
+  if(piece.type==='bing'){
+    const pk=PALACES[piece.kingdom];
+    if(pk){const pcx=(pk[0]+pk[2])/2,pcy=(pk[1]+pk[3])/2;score+=Math.abs(move.col-pcx)+Math.abs(move.row-pcy);}
+  }
+  const allMoves=[];pieces.forEach(p=>{if(p.alive&&p.kingdom!==piece.kingdom&&!p._justRevived)getMoves(p).forEach(m=>allMoves.push({col:m.col,row:m.row,type:p.type}));});
+  const dangers=allMoves.filter(m=>m.col===move.col&&m.row===move.row);
+  if(dangers.length>0){
+    const maxDanger=Math.max(...dangers.map(d=>PIECE_SCORE[d.type]||0));
+    score-=maxDanger*30;
+  }
+  return score+Math.random()*(aiDifficulty===1?15:aiDifficulty===2?5:1);
+}
+function aiPickMove(kingdomId){
+  const myPieces=pieces.filter(p=>p.alive&&!p._justRevived&&p.kingdom===kingdomId);
+  if(myPieces.length===0)return null;
+  let bestScore=-Infinity,bestMove=null;
+  const allCandidates=[];
+  myPieces.forEach(p=>{
+    getMoves(p).forEach(m=>{
+      const s=aiEvaluateMove(p,m);
+      allCandidates.push({piece:p,move:m,score:s});
+      if(s>bestScore){bestScore=s;bestMove={piece:p,move:m};}
+    });
+  });
+  if(allCandidates.length===0)return null;
+  allCandidates.sort((a,b)=>b.score-a.score);
+  return allCandidates[Math.floor(Math.random()*Math.min(3,allCandidates.length))];
+}
+function scheduleAI(){
+  aiActive=true;
+  document.getElementById('ai-thinking').style.display='block';
+  document.getElementById('btn-undo').disabled=true;
+  document.getElementById('btn-undo-m').disabled=true;
+  aiTimeout=setTimeout(()=>{
+    if(gameOver||!gameStarted){aiActive=false;document.getElementById('ai-thinking').style.display='none';return;}
+    const curKid=turnOrder[currentPlayerIdx];
+    const result=aiPickMove(curKid);
+    if(result)doMove(result.piece,result.move.col,result.move.row);
+    else{log('log.noMoves',{k:'@k:'+curKid});advanceTurn();}
+    aiActive=false;
+    document.getElementById('ai-thinking').style.display='none';
+    document.getElementById('btn-undo').disabled=false;
+    document.getElementById('btn-undo-m').disabled=false;
+  },400+Math.random()*600);
+}
+
+// ==================== 触摸 / 鼠标手势 ====================
+const pointers=new Map();
+let drag=null;
+function handleBoardTap(clientX,clientY){
+  if(!gameStarted||gameOver||aiActive)return;
+  const curKid=turnOrder[currentPlayerIdx];
+  if(!humanKingdoms.has(curKid))return;
+  const pos=boardPosFromClient(clientX,clientY);
+  if(!pos)return;
+  const mv=validMoves.find(m=>m.col===pos.col&&m.row===pos.row);
+  if(mv&&selectedPiece){doMove(selectedPiece,mv.col,mv.row);return;}
+  const cp=pieces.find(p=>p.alive&&!p._justRevived&&p.col===pos.col&&p.row===pos.row);
+  if(cp&&cp.kingdom===curKid){
+    selectedPiece=cp;validMoves=getMoves(cp);drawBoard();updateSelInfo();return;
+  }
+  selectedPiece=null;validMoves=[];drawBoard();updateSelInfo();
+}
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1)drag={sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};
+  else drag=null;
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  const prev=pointers.get(e.pointerId);
+  if(pointers.size===1&&drag){
+    const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly;
+    if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8)drag.moved=true;
+    if(drag.moved){
+      const s=(viewSize/CANVAS_W)*cam.zoom;
+      cam.cx-=dx/s;cam.cy-=dy/s;clampCam();drawBoard();
+    }
+    drag.lx=e.clientX;drag.ly=e.clientY;
+  }else if(pointers.size===2){
+    const other=[...pointers.entries()].filter(([id])=>id!==e.pointerId)[0][1];
+    const d0=Math.hypot(prev.x-other.x,prev.y-other.y);
+    const d1=Math.hypot(e.clientX-other.x,e.clientY-other.y);
+    if(d0>0&&d1>0)cam.zoom=Math.max(.9,Math.min(4.5,cam.zoom*(d1/d0)));
+    clampCam();drawBoard();
+  }
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+});
+canvas.addEventListener('pointerup',e=>{
+  const tap=pointers.size===1&&drag&&!drag.moved;
+  pointers.delete(e.pointerId);
+  if(tap)handleBoardTap(e.clientX,e.clientY);
+  if(pointers.size===0)drag=null;
+});
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);drag=null;});
+
+// ==================== 绘制（支持相机缩放/平移） ====================
+function drawBoard(){
+  if(!canvas.width)return;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const s=(viewSize/CANVAS_W)*cam.zoom*viewDpr;
+  ctx.setTransform(s,0,0,s,(viewSize*viewDpr/2)-cam.cx*s,(viewSize*viewDpr/2)-cam.cy*s);
+  ctx.fillStyle=(window.__goldSkin?'#17110b':'#f5e0b7');ctx.fillRect(-200,-200,CANVAS_W+400,CANVAS_H+400);
+  ctx.fillStyle=(window.__goldSkin?'#241a10':'#faf0d7');ctx.fillRect(MARGIN-8,MARGIN-8,BOARD_PX+16,BOARD_PX+16);
+  ctx.strokeStyle=(window.__goldSkin?'#d4a84b':'#5c3d0e');ctx.lineWidth=3;ctx.strokeRect(MARGIN-2,MARGIN-2,BOARD_PX+4,BOARD_PX+4);
+  ctx.strokeStyle=(window.__goldSkin?'rgba(212,168,75,.55)':'#8b6914');ctx.lineWidth=.8;
+  for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(px(i),py(0));ctx.lineTo(px(i),py(N));ctx.stroke();ctx.beginPath();ctx.moveTo(px(0),py(i));ctx.lineTo(px(N),py(i));ctx.stroke();}
+  ctx.fillStyle=(window.__goldSkin?'#e9c877':'#5c3d0e');ctx.font='bold 11px "PingFang SC","Microsoft YaHei"';ctx.textAlign='center';
+  for(let i=0;i<=N;i++){ctx.fillText(COLS[i],px(i),MARGIN-12);ctx.fillText(COLS[i],px(i),MARGIN+BOARD_PX+18);}
+  for(let i=0;i<=N;i++){ctx.fillText(String(i+1),MARGIN-20,py(i)+4);ctx.fillText(String(i+1),MARGIN+BOARD_PX+20,py(i)+4);}
+  TERRAIN.forEach(k=>{
+    const c=COLS.indexOf(k[0]),r=parseInt(k.slice(1))-1;
+    ctx.fillStyle='#8B4513';ctx.fillRect(px(c)-CELL/2+2,py(r)-CELL/2+2,CELL-4,CELL-4);
+    ctx.strokeStyle='#5c2e00';ctx.lineWidth=2;ctx.strokeRect(px(c)-CELL/2+2,py(r)-CELL/2+2,CELL-4,CELL-4);
+  });
+  REVIVAL_ZONES.forEach(z=>{
+    ctx.fillStyle='rgba(144,238,144,.3)';
+    ctx.fillRect(px(z.c1)-CELL/2,py(z.r1)-CELL/2,(z.c2-z.c1+1)*CELL,(z.r2-z.r1+1)*CELL);
+    ctx.strokeStyle='rgba(34,139,34,.5)';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
+    ctx.strokeRect(px(z.c1)-CELL/2,py(z.r1)-CELL/2,(z.c2-z.c1+1)*CELL,(z.r2-z.r1+1)*CELL);
+    ctx.setLineDash([]);
+  });
+  ctx.fillStyle='#2d6a4f';ctx.font='bold 10px "PingFang SC","Microsoft YaHei"';ctx.textAlign='center';
+  REVIVAL_ZONES.forEach(z=>{
+    const cx=Math.floor((z.c1+z.c2)/2),cy=Math.floor((z.r1+z.r2)/2);
+    ctx.fillText(t('revive.zone'),px(cx),py(cy)+4);
+  });
+  Object.entries(PALACES).forEach(([kid,[c1,r1,c2,r2]])=>{
+    if(eliminated.has(kid))return;
+    ctx.strokeStyle='rgba(180,40,40,.5)';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
+    ctx.strokeRect(px(c1)-CELL/2,py(r1)-CELL/2,(c2-c1+1)*CELL,(r2-r1+1)*CELL);ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(px(c1)-CELL/2,py(r1)-CELL/2);ctx.lineTo(px(c2)+CELL/2,py(r2)+CELL/2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(px(c2)+CELL/2,py(r1)-CELL/2);ctx.lineTo(px(c1)-CELL/2,py(r2)+CELL/2);ctx.stroke();
+  });
+  validMoves.forEach(m=>{
+    ctx.fillStyle='rgba(34,197,94,.5)';ctx.beginPath();ctx.arc(px(m.col),py(m.row),PIECE_R-2,0,Math.PI*2);ctx.fill();
+  });
+  if(selectedPiece){
+    ctx.strokeStyle='#FFD700';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px(selectedPiece.col),py(selectedPiece.row),PIECE_R+3,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.beginPath();ctx.arc(px(selectedPiece.col),py(selectedPiece.row),PIECE_R+5,0,Math.PI*2);ctx.stroke();
+  }
+  pieces.forEach(p=>{
+    if(eliminated.has(p.kingdom))return;
+    const x=px(p.col),y=py(p.row),k=KINGDOMS[kIdx(p.kingdom)];
+    if(!p.alive){
+      const dk=p._origKingdom?KINGDOMS[kIdx(p._origKingdom)]:null;
+      ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.arc(x+2,y+2,PIECE_R,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#888';ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#555';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font=`bold ${PIECE_R}px "PingFang SC"`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(p.revival,x,y+1);
+      if(dk){ctx.font='bold 8px "PingFang SC"';ctx.fillStyle=dk.color;ctx.fillText(t('revive.to')+kShort(k.id),x,y+PIECE_R+2);}
+      return;
+    }
+    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.arc(x+2,y+2,PIECE_R,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=k.color;ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#333';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(x,y,PIECE_R-3,0,Math.PI*2);ctx.stroke();
+    const lb=p.type==='king'?kShort(p.kingdom):pLabel(p.type);
+    const fs=(p.type==='king')?(isCJK()?13:9):(isCJK()?11:11);
+    ctx.fillStyle=p._justRevived?'#FFD700':'#fff';ctx.font=`bold ${fs}px "PingFang SC","Microsoft YaHei","SimSun"`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(lb,x,y+1);
+    if(p._justRevived){ctx.strokeStyle='#FFD700';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,PIECE_R+2,0,Math.PI*2);ctx.stroke();}
+    if(p._origKingdom){
+      const ok=KINGDOMS[kIdx(p._origKingdom)];
+      ctx.font='bold 8px "PingFang SC"';ctx.fillStyle=ok.color;ctx.fillText(t('revive.orig')+kShort(ok.id),x,y+PIECE_R+2);
+    }
+  });
+}
+
+// ==================== 音效系统 ====================
+function initAudio(){
+  if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return;}
+  try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){bgmOn=false;sfxOn=false;return;}
+}
+function playTone(freq,dur,type='sine',vol=.15,detune=0){
+  if(!audioCtx||!sfxOn)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.value=freq;if(detune)o.detune.value=detune;
+  g.gain.setValueAtTime(vol,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.connect(g);g.connect(audioCtx.destination);
+  o.start();o.stop(audioCtx.currentTime+dur);
+}
+function sfxMove(){playTone(600,.08,'sine',.1);setTimeout(()=>playTone(800,.06,'sine',.08),40);}
+function sfxCapture(){playTone(300,.15,'triangle',.18);setTimeout(()=>playTone(150,.2,'sawtooth',.12),50);}
+function sfxKingDie(){
+  playTone(400,.1,'sawtooth',.2);setTimeout(()=>playTone(300,.1,'sawtooth',.18),80);
+  setTimeout(()=>playTone(200,.15,'sawtooth',.15),160);setTimeout(()=>playTone(100,.25,'sawtooth',.12),240);
+}
+function sfxRevive(){playTone(500,.06,'sine',.08);setTimeout(()=>playTone(700,.06,'sine',.08),60);setTimeout(()=>playTone(900,.08,'sine',.1),120);}
+function sfxOccupy(){playTone(440,.1,'triangle',.15);setTimeout(()=>playTone(554,.1,'triangle',.15),100);setTimeout(()=>playTone(660,.15,'triangle',.18),200);}
+function sfxTimeout(){playTone(200,.2,'sawtooth',.12);setTimeout(()=>playTone(150,.3,'sawtooth',.1),150);}
+function sfxGameOver(){playTone(440,.2,'triangle',.15);setTimeout(()=>playTone(330,.2,'triangle',.12),200);setTimeout(()=>playTone(262,.4,'triangle',.15),400);}
+let bgmNodes=[],bgmTimeout=null;
+function startBGM(){
+  if(!audioCtx||!bgmOn)return;
+  stopBGM();
+  const scale=[262,294,330,392,440,523,587,659,784,880];
+  const pattern=[0,2,3,5,7,5,3,2,6,5,3,2,0,2,3,5,7,8,7,5,3,5,3,2,4,5,3,2,0];
+  let i=0;
+  function note(){
+    if(!bgmOn||!audioCtx)return;
+    const f=scale[pattern[i%pattern.length]%scale.length];
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0.06,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+.5);
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+.5);
+    bgmNodes.push(o,g);i++;bgmTimeout=setTimeout(note,550);
+  }
+  const drone=audioCtx.createOscillator(),dg=audioCtx.createGain();
+  drone.type='sine';drone.frequency.value=131;
+  dg.gain.value=0.04;drone.connect(dg);dg.connect(audioCtx.destination);
+  drone.start();bgmNodes.push(drone,dg);note();
+}
+function stopBGM(){
+  if(bgmTimeout){clearTimeout(bgmTimeout);bgmTimeout=null;}
+  bgmNodes.forEach(n=>{try{n.stop();}catch(e){}});bgmNodes=[];
+}
+function renderMusicBtn(){
+  document.getElementById('btn-music').textContent=bgmOn?'🔊':'🔇';
+  document.getElementById('btn-music-m').textContent=bgmOn?t('more.soundOn'):t('more.soundOff');
+}
+function toggleMusic(){
+  initAudio();bgmOn=!bgmOn;sfxOn=bgmOn;
+  renderMusicBtn();
+  if(bgmOn&&gameStarted&&!gameOver)startBGM();else stopBGM();
+}
+
+// ==================== UI / 分界面切换 ====================
+function showTab(tab){
+  activeTab=tab;
+  ['board','status','log','more'].forEach(t=>{
+    const el=document.getElementById('page-'+t);
+    if(el)el.style.display=(t===tab)?'flex':'none';
+  });
+  document.querySelectorAll('#tabbar .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  if(tab==='board')requestAnimationFrame(layoutBoard);
+}
+function updateUI(){
+  const pn=getCurName(),kid=turnOrder[currentPlayerIdx],k=KINGDOMS.find(kk=>kk.id===kid);
+  const isHuman=humanKingdoms.has(kid);
+  const turnTxt=gameOver?t('turn.over'):t(isHuman?'turn.human':'turn.ai',{who:isHuman?t('card.human'):t('card.ai'),k:pn});
+  const bg=gameOver?'#fecaca':(k?k.bg:'#fef3c7');
+  [['current-turn',turnTxt],['turn-desktop',turnTxt],['turn-mobile',turnTxt]].forEach(([id,t])=>{
+    const el=document.getElementById(id);if(el){el.textContent=t;el.style.background=bg;}
+  });
+  [['round-num',currentRound],['round-num-d',currentRound],['round-num-m',currentRound],
+   ['total-rounds',totalRounds>0?totalRounds:'∞'],['total-rounds-d',totalRounds>0?totalRounds:'∞'],['total-rounds-m',totalRounds>0?totalRounds:'∞']]
+   .forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
+  const pct=totalRounds>0?Math.min(100,Math.round(currentRound/totalRounds*100)):0;
+  ['round-progress-d','round-progress-m'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width=pct+'%';});
+  document.getElementById('kingdoms-list-left').innerHTML=LEFT_KINGDOMS.map(x=>renderKCard(x,false)).join('');
+  document.getElementById('kingdoms-list-right').innerHTML=RIGHT_KINGDOMS.map(x=>renderKCard(x,false)).join('');
+  document.getElementById('kingdoms-mobile').innerHTML=KINGDOMS.map(x=>renderKCard(x,true)).join('');
+  updateTimerDisplay();
+}
+function updateSelInfo(){
+  const i=document.getElementById('selected-info');
+  if(selectedPiece){
+    i.textContent=t('sel.selected',{k:kName(selectedPiece.kingdom),p:pLabel(selectedPiece.type),pos:COLS[selectedPiece.col]+(selectedPiece.row+1)});
+  }else i.textContent=gameStarted?t('sel.hint'):'';
+}
+let logHistory=[];
+function fmtLogVars(vars,kid){
+  const o={};
+  Object.keys(vars||{}).forEach(k=>{
+    let v=vars[k];
+    if(Array.isArray(v)) v=v.map(x=>kName(x)).join(isCJK()?'、':', ');
+    else if(typeof v==='string'&&v.startsWith('@k:')) v=kName(v.slice(3));
+    else if(typeof v==='string'&&v.startsWith('@p:')) v=pLabel(v.slice(3));
+    else if(typeof v==='string'&&v==='@cur') v=kid?kName(kid):'';
+    else if(typeof v==='string'&&v.startsWith('@d:')) v=diffLabel(+v.slice(3));
+    o[k]=v;
+  });
+  return o;
+}
+function renderLogs(){
+  logHistory.forEach(e=>{});
+  ['log-area','log-preview'].forEach(id=>{
+    const la=document.getElementById(id); if(!la) return;
+    la.innerHTML='';
+    for(let i=logHistory.length-1;i>=0;i--){
+      const e=logHistory[i];
+      const d=document.createElement('div'); d.className='log-entry';
+      d.textContent=`[${e.round}-${e.kid?kName(e.kid):''}] `+t(e.key,fmtLogVars(e.vars,e.kid));
+      la.appendChild(d);
+    }
+  });
+}
+function log(key,vars){
+  const kid=(turnOrder&&currentPlayerIdx<turnOrder.length&&turnOrder[currentPlayerIdx])||null;
+  logHistory.push({key,vars:vars||null,round:currentRound,kid});
+  if(logHistory.length>60)logHistory.shift();
+  renderLogs();
+}
+function showRules(){document.getElementById('rules-overlay').style.display='flex';}
+
+// ==================== 游戏控制 ====================
+function applyPreset(name){
+  const ids=PRESETS[name]||PRESETS.solo;
+  document.querySelectorAll('#preset-row .preset-btn').forEach(b=>b.classList.toggle('active',b.dataset.preset===name));
+  document.querySelectorAll('#player-select .player-option').forEach(o=>{
+    const on=ids.includes(o.dataset.id);
+    o.dataset.mode=on?'human':'ai';
+    o.classList.toggle('selected',on);
+    const k=KINGDOMS[kIdx(o.dataset.id)];
+    o.style.borderColor=on?k.color:'#ddd';
+    o.style.background=on?'#f0fdf4':'#f5f5f5';
+    o.style.color=on?k.color:'#aaa';
+    o.innerHTML=`${kName(k.id)}<small>${on?t('card.human'):t('card.ai')}</small>`;
+  });
+}
+function startGame(){
+  totalRounds=parseInt(document.getElementById('round-input').value);
+  moveTime=parseInt(document.getElementById('movetime-input').value);
+  if(isNaN(totalRounds)||totalRounds<1||totalRounds>1000){alert(t('alert.rounds'));return;}
+  if(isNaN(moveTime)||moveTime<1||moveTime>1000){alert(t('alert.moveTime'));return;}
+  aiDifficulty=parseInt(document.getElementById('difficulty-select').value);
+  humanKingdoms=new Set();
+  document.querySelectorAll('#player-select .player-option').forEach(o=>{
+    if(o.dataset.mode==='human')humanKingdoms.add(o.dataset.id);
+  });
+  if(humanKingdoms.size===0){alert(t('alert.noHuman'));return;}
+  playerKingdom=[...humanKingdoms][0];
+  document.getElementById('setup-overlay').style.display='none';
+  document.getElementById('game-shell').style.display='flex';
+  pieces=makePieces();currentRound=1;turnOrder=makeTurnOrder(1);currentPlayerIdx=0;
+  eliminated=new Set();capturedPalaces={};
+  selectedPiece=null;validMoves=[];moveHistory=[];gameOver=false;gameStarted=true;
+  document.getElementById('log-area').innerHTML='';
+  document.getElementById('log-preview').innerHTML='';
+  logHistory=[];
+  log('log.start',{humans:[...humanKingdoms],time:moveTime,rounds:totalRounds,diff:'@d:'+aiDifficulty});
+  initAudio();if(bgmOn)startBGM();
+  showTab('board');
+  setViewMode(window.innerWidth>=980?'full':'part',playerKingdom);
+  requestAnimationFrame(layoutBoard);
+  updateUI();setupTurn();
+}
+function newGame(){
+  stopTimer();if(aiTimeout)clearTimeout(aiTimeout);
+  stopBGM();
+  gameStarted=false;gameOver=false;aiActive=false;
+  selectedPiece=null;validMoves=[];moveHistory=[];
+  document.getElementById('ai-thinking').style.display='none';
+  document.getElementById('setup-overlay').style.display='flex';
+  document.getElementById('result-overlay').style.display='none';
+  document.getElementById('current-turn').textContent=t('hud.waiting');
+  document.getElementById('timer-display').textContent='--:--';
+  document.getElementById('selected-info').textContent='';
+  drawBoard();updateUI();
+}
+
+// ==================== 初始化 ====================
+(function init(){
+  const ps=document.getElementById('player-select');
+  KINGDOMS.forEach(k=>{
+    const o=document.createElement('div');
+    o.className='player-option';
+    o.dataset.id=k.id;o.dataset.mode='ai';
+    o.onclick=function(){
+      const on=this.dataset.mode!=='human';
+      this.dataset.mode=on?'human':'ai';
+      this.classList.toggle('selected',on);
+      this.style.borderColor=on?k.color:'#ddd';
+      this.style.background=on?'#f0fdf4':'#f5f5f5';
+      this.style.color=on?k.color:'#aaa';
+      this.innerHTML=`${kName(k.id)}<small>${on?t('card.human'):t('card.ai')}</small>`;
+      document.querySelectorAll('#preset-row .preset-btn').forEach(b=>b.classList.remove('active'));
+    };
+    ps.appendChild(o);
+  });
+  applyPreset('solo');
+
+  renderRegionBar();
+  document.querySelectorAll('#view-seg .seg-btn').forEach(b=>{
+    b.onclick=()=>setViewMode(b.dataset.view,activeFocus||playerKingdom);
+  });
+  document.querySelectorAll('#tabbar .tab').forEach(b=>{
+    b.onclick=()=>showTab(b.dataset.tab);
+  });
+  document.querySelectorAll('#kingdoms-mobile').forEach(()=>{});
+  document.getElementById('kingdoms-mobile').addEventListener('click',e=>{
+    const card=e.target.closest('.kingdom-card');
+    if(card){
+      const idx=[...card.parentNode.children].indexOf(card);
+      focusKingdom(KINGDOMS[idx].id,true);
+    }
+  });
+  document.getElementById('kingdoms-list-left').addEventListener('click',e=>{
+    const card=e.target.closest('.kingdom-card');
+    if(card)focusKingdom(LEFT_KINGDOMS[[...card.parentNode.children].indexOf(card)].id,false);
+  });
+  document.getElementById('kingdoms-list-right').addEventListener('click',e=>{
+    const card=e.target.closest('.kingdom-card');
+    if(card)focusKingdom(RIGHT_KINGDOMS[[...card.parentNode.children].indexOf(card)].id,false);
+  });
+  window.addEventListener('resize',layoutBoard);
+  window.addEventListener('orientationchange',()=>setTimeout(layoutBoard,200));
+  // 多语言初始化（自动跟随系统或读取上次选择）
+  initLangSelectors();
+  let savedLang='auto';
+  try{ savedLang=localStorage.getItem('zg_chess_lang')||'auto'; }catch(e){}
+  setLanguage(savedLang);
+  layoutBoard();drawBoard();updateUI();
+  log('log.welcome');
+})();
+/* ===== WSC Global Share ===== */
+/* ==================== 全球分享 · 邀请裂变 (WSC Global Share) ==================== */
+const WSC_PAGE='https://speanutsuperman.github.io/putian-ios-release/zhanguo/play.html';
+const WSC_STATE_KEY='zg_wsc_share_v1';
+const WSC_REF_RE=/^WSC-[A-Z0-9]{6}$/;
+const WSC_FONT='"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+const WSC_UI={
+  zh:{
+    'brand.sub':'Warring States Chess · 简称 WSC',
+    'share.inviteBtn':'📣 邀请好友',
+    'share.hubTitle':'🌍 全球分享 · 邀请好友',
+    'share.hubSub':'邀好友同弈，解锁玄金棋盘',
+    'share.rank':'传播等级',
+    'share.invited':'已邀请',
+    'share.shares':'分享次数',
+    'share.copyBtn':'📋 复制邀请',
+    'share.posterBtn':'🖼️ 战绩海报',
+    'share.posterBtn2':'🖼️ 分享战绩海报',
+    'share.skinOn':'✨ 玄金棋盘：开（点击关闭）',
+    'share.skinOff':'✨ 切换玄金棋盘',
+    'share.redeemBtn':'🎁 领取',
+    'share.redeemPh':'填好友邀请码 WSC-XXXXXX',
+    'share.redeemOk':'🎉 领取成功！玄金棋盘皮肤已解锁',
+    'share.refOk':'🎉 领取成功！「玄金棋盘」皮肤已解锁，可在「更多」页切换',
+    'share.refSelf':'这是你自己的邀请码，发给好友使用吧',
+    'share.refDup':'该邀请码已领取过',
+    'share.refBad':'邀请码格式应为 WSC-XXXXXX',
+    'share.refMax':'本机最多领取 50 个邀请码',
+    'share.copied':'邀请文案已复制，快粘贴发给好友吧',
+    'share.codeCopied':'邀请码已复制',
+    'share.sheetTitle':'📣 邀请全球棋友',
+    'share.sendBtn':'🚀 立即分享',
+    'share.posterSendBtn':'🖼️ 分享战绩海报',
+    'share.close':'关闭',
+    'share.posterTitle':'🖼️ 我的战绩海报',
+    'share.sendPoster':'🚀 保存 / 分享海报',
+    'share.downloadPoster':'⬇️ 保存图片到本地',
+    'share.posterHint':'iPhone 点上方按钮呼出系统分享；也可长按海报保存到相册',
+    'share.tipNoGame':'还没有对局战绩，先来一局吧！',
+    'share.rank1':'初出茅庐',
+    'share.rank2':'纵横使者',
+    'share.rank3':'合纵先锋',
+    'share.rank4':'天下共主',
+    'share.rankTip':'再邀请 {n} 位好友解锁下一等级',
+    'share.rankMax':'已达最高传播等级，天下共主！',
+    'share.posterInviteLabel':'我的邀请码 · 扫码/访问立即对战',
+    'share.posterTag':'全球同弈 · 以棋会友',
+    'share.posterFooter':'自主创新玩法 · © 2026 黄俊超 · WSC'
+  },
+  en:{
+    'brand.sub':'Warring States Chess · Abbr. WSC',
+    'share.inviteBtn':'📣 Invite Friends',
+    'share.hubTitle':'🌍 Share & Invite Worldwide',
+    'share.hubSub':'Invite friends to unlock the Golden Board',
+    'share.rank':'Sharer Rank',
+    'share.invited':'Invited',
+    'share.shares':'Shares',
+    'share.copyBtn':'📋 Copy Invite',
+    'share.posterBtn':'🖼️ Result Poster',
+    'share.posterBtn2':'🖼️ Share Result Poster',
+    'share.skinOn':'✨ Golden Board: ON (tap to turn off)',
+    'share.skinOff':'✨ Switch to Golden Board',
+    'share.redeemBtn':'🎁 Redeem',
+    'share.redeemPh':'Friend code WSC-XXXXXX',
+    'share.redeemOk':'🎉 Redeemed! Golden Board skin unlocked',
+    'share.refOk':'🎉 Redeemed! The Golden Board skin is unlocked — toggle it on the More tab',
+    'share.refSelf':'This is your own invite code — send it to a friend instead',
+    'share.refDup':'This invite code has already been redeemed',
+    'share.refBad':'Invite code format: WSC-XXXXXX',
+    'share.refMax':'Up to 50 invite codes per device',
+    'share.copied':'Invite copied — paste it to your friends',
+    'share.codeCopied':'Invite code copied',
+    'share.sheetTitle':'📣 Invite Players Worldwide',
+    'share.sendBtn':'🚀 Share Now',
+    'share.posterSendBtn':'🖼️ Share Result Poster',
+    'share.close':'Close',
+    'share.posterTitle':'🖼️ My Result Poster',
+    'share.sendPoster':'🚀 Save / Share Poster',
+    'share.downloadPoster':'⬇️ Download Image',
+    'share.posterHint':'Tap the button to open the system share sheet, or long-press the poster to save it',
+    'share.tipNoGame':'No match result yet — play a game first!',
+    'share.rank1':'Newcomer',
+    'share.rank2':'Envoy',
+    'share.rank3':'Coalition Vanguard',
+    'share.rank4':'Overlord',
+    'share.rankTip':'Invite {n} more friend(s) to reach the next rank',
+    'share.rankMax':'Top rank reached — Overlord!',
+    'share.posterInviteLabel':'MY INVITE CODE · PLAY INSTANTLY',
+    'share.posterTag':'Play chess, make friends worldwide',
+    'share.posterFooter':'Original gameplay · © 2026 Huang Junchao · WSC'
+  }
+};
+const WSC_TXT={
+  zh:{title:'战国争霸棋 WSC · 邀你对弈',body:'⚔️【战国争霸棋 · WSC】八国逐鹿、20×20 棋盘、自主创新玩法，邀你开局！\n🎁 我的邀请码：{code}\n📲 免安装立即试玩：{link}\n🏆 App Store 搜索「战国争霸棋」'},
+  en:{title:'Warring States Chess (WSC) — Challenge Me',body:'⚔️ Warring States Chess (WSC) — an original 8-faction, 20×20 strategy board game. Challenge me!\n🎁 Invite code: {code}\n📲 Play free in your browser: {link}\n🏆 App Store: search "Warring States Chess"'},
+  'zh-TW':{title:'戰國爭霸棋 WSC · 邀你對弈',body:'⚔️【戰國爭霸棋 · WSC】八國逐鹿、20×20 棋盤、自主創新玩法，邀你開局！\n🎁 我的邀請碼：{code}\n📲 免安裝立即試玩：{link}\n🏆 App Store 搜尋「戰國爭霸棋」'},
+  ja:{title:'戦国争覇棋 WSC · 対局しませんか',body:'⚔️ 戦国争覇棋（WSC）— 8勢力・20×20のオリジナル戦略ボードゲーム！\n🎁 招待コード：{code}\n📲 ブラウザで今すぐ対局：{link}\n🏆 App Store で「戦国争覇棋」を検索'},
+  ko:{title:'전국쟁패기 WSC · 대결 신청',body:'⚔️ 전국쟁패기(WSC) — 8개 세력, 20×20 오리지널 전략 보드게임! 함께 두실 분!\n🎁 초대 코드: {code}\n📲 브라우저에서 바로 플레이: {link}\n🏆 App Store에서 "전국쟁패기" 검색'},
+  fr:{title:'Warring States Chess (WSC) — Défiez-moi',body:'⚔️ Warring States Chess (WSC) — un jeu de stratégie original à 8 factions sur plateau 20×20. Défiez-moi !\n🎁 Code d\'invitation : {code}\n📲 Jouer dans le navigateur : {link}\n🏆 App Store : recherchez « Warring States Chess »'},
+  de:{title:'Warring States Chess (WSC) – Fordere mich heraus',body:'⚔️ Warring States Chess (WSC) – ein originelles Strategie-Brettspiel mit 8 Fraktionen auf einem 20×20-Feld. Fordere mich heraus!\n🎁 Einladungscode: {code}\n📲 Direkt im Browser spielen: {link}\n🏆 App Store: „Warring States Chess“ suchen'},
+  es:{title:'Warring States Chess (WSC) — Te desafío',body:'⚔️ Warring States Chess (WSC): un juego de estrategia original de 8 facciones en tablero 20×20. ¡Te desafío!\n🎁 Código de invitación: {code}\n📲 Juega gratis en el navegador: {link}\n🏆 App Store: busca "Warring States Chess"'},
+  pt:{title:'Warring States Chess (WSC) — Aceito o desafio',body:'⚔️ Warring States Chess (WSC) — um jogo de estratégia original de 8 facções em tabuleiro 20×20. Desafio você!\n🎁 Código de convite: {code}\n📲 Jogue grátis no navegador: {link}\n🏆 App Store: busque "Warring States Chess"'},
+  it:{title:'Warring States Chess (WSC) — Ti sfido',body:'⚔️ Warring States Chess (WSC) — un gioco di strategia originale con 8 fazioni su tavola 20×20. Ti sfido!\n🎁 Codice invito: {code}\n📲 Gioca gratis nel browser: {link}\n🏆 App Store: cerca "Warring States Chess"'},
+  ru:{title:'Warring States Chess (WSC) — вызов брошен',body:'⚔️ Warring States Chess (WSC) — оригинальная стратегическая игра: 8 фракций, доска 20×20. Сыграем?\n🎁 Код приглашения: {code}\n📲 Играть бесплатно в браузере: {link}\n🏆 App Store: ищите «Warring States Chess»'},
+  ar:{title:'Warring States Chess (WSC) — هل تقبل التحدي؟',body:'⚔️ Warring States Chess (WSC) — لعبة استراتيجية أصلية بثمانية فصائل ولوحة 20×20. هل تقبل التحدي؟\n🎁 رمز الدعوة: {code}\n📲 العب مجانًا في المتصفح: {link}\n🏆 App Store: ابحث عن "Warring States Chess"'}
+};
+
+var WSC=null;
+var _wscToastTimer=null;
+
+function wscGenCode(n){
+  const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s='',buf=null;
+  try{ buf=new Uint32Array(n); crypto.getRandomValues(buf); }catch(e){}
+  for(let i=0;i<n;i++){
+    const r=buf?buf[i]:(Math.floor(Math.random()*4294967296));
+    s+=abc[r%abc.length];
+  }
+  return 'WSC-'+s;
+}
+function wscSave(st){ try{ localStorage.setItem(WSC_STATE_KEY, JSON.stringify(st)); }catch(e){} }
+function wscLoad(){
+  let st=null;
+  try{ st=JSON.parse(localStorage.getItem(WSC_STATE_KEY)||'null'); }catch(e){}
+  if(!st||typeof st!=='object') st={};
+  if(!WSC_REF_RE.test(st.code||'')) st.code=wscGenCode(6);
+  st.redeemed=Array.isArray(st.redeemed)?st.redeemed.filter(x=>WSC_REF_RE.test(x)):[];
+  st.shares=Math.max(0,parseInt(st.shares,10)||0);
+  st.skin=!!st.skin;
+  wscSave(st);
+  return st;
+}
+function wscRank(n){ return n>=10?4:n>=3?3:n>=1?2:1; }
+function wscShareLink(){
+  let base=WSC_PAGE;
+  if(/^https?:$/.test(location.protocol)) base=location.origin+location.pathname;
+  return base+'?ref='+encodeURIComponent(WSC.code)+'&lang='+encodeURIComponent(currentLang);
+}
+function wscText(){
+  const L=WSC_TXT[currentLang]||WSC_TXT.en;
+  const link=wscShareLink();
+  return {title:L.title, text:L.body.split('{code}').join(WSC.code).split('{link}').join(link), url:wscShareLink()};
+}
+function zgToast(msg){
+  const el=document.getElementById('zg-toast'); if(!el) return;
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(_wscToastTimer);
+  _wscToastTimer=setTimeout(()=>el.classList.remove('show'),2400);
+}
+function wscCopyFallback(text){
+  let ok=false;
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ ta.setSelectionRange(0,text.length); }catch(e){}
+    ok=document.execCommand('copy');
+    document.body.removeChild(ta);
+  }catch(e){ ok=false; }
+  return ok;
+}
+function wscCopy(text, okMsg){
+  const done=()=>zgToast(okMsg);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>{ if(wscCopyFallback(text)) done(); else zgToast(t('share.copyBtn')); });
+  }else{
+    if(wscCopyFallback(text)) done(); else zgToast(t('share.copyBtn'));
+  }
+}
+function copyInvite(){
+  const m=wscText();
+  wscCopy(m.text, t('share.copied'));
+}
+function copyInviteCode(){
+  wscCopy(WSC.code, t('share.codeCopied'));
+}
+function redeemCodeSilent(raw){
+  const code=String(raw||'').trim().toUpperCase();
+  if(!WSC_REF_RE.test(code)) return 'Bad';
+  if(code===WSC.code) return 'Self';
+  if(WSC.redeemed.indexOf(code)>=0) return 'Dup';
+  if(WSC.redeemed.length>=50) return 'Max';
+  WSC.redeemed.push(code);
+  wscSave(WSC);
+  return 'Ok';
+}
+function redeemCode(){
+  const inp=document.getElementById('ref-input'); if(!inp) return;
+  const r=redeemCodeSilent(inp.value);
+  window.__wscRedeemRes=r;
+  const msg=document.getElementById('setup-redeem-msg');
+  if(msg){ msg.textContent=t('share.ref'+r); msg.className='share-tiny '+(r==='Ok'?'ok':'err'); }
+  if(r==='Ok'){
+    inp.value='';
+    if(!WSC.skin){ WSC.skin=true; wscSave(WSC); }
+    refreshShareUI(); drawBoard();
+    zgToast(t('share.redeemOk'));
+  }
+}
+function toggleGoldSkin(){
+  if(!WSC||!WSC.redeemed.length){ zgToast(t('share.hubSub')); return; }
+  WSC.skin=!WSC.skin; wscSave(WSC); refreshShareUI(); drawBoard();
+  zgToast(t(WSC.skin?'share.skinOn':'share.skinOff'));
+}
+function refreshShareUI(){
+  if(!WSC) return;
+  const n=WSC.redeemed.length;
+  const set=(id,txt)=>{ const e=document.getElementById(id); if(e) e.textContent=txt; };
+  set('setup-code-chip', WSC.code);
+  set('share-code-big', WSC.code);
+  set('share-stat-invited', String(n));
+  set('share-stat-shares', String(WSC.shares));
+  const rk=wscRank(n);
+  set('share-stat-rank', 'Lv.'+rk+' '+t('share.rank'+rk));
+  const ri=document.getElementById('ref-input'); if(ri) ri.placeholder=t('share.redeemPh');
+  const next=rk===1?1:rk===2?3:rk===3?10:0;
+  set('share-tip', next? t('share.rankTip',{n:Math.max(1,next-n)}) : t('share.rankMax'));
+  window.__goldSkin=!!(WSC.skin && n>0);
+  const bs=document.getElementById('btn-skin');
+  if(bs){ bs.style.display=n>0?'block':'none'; bs.textContent=t(window.__goldSkin?'share.skinOn':'share.skinOff'); }
+  const pv=document.getElementById('share-preview-text');
+  if(pv) pv.textContent=wscText().text;
+  if(window.__wscRedeemRes){
+    const msg=document.getElementById('setup-redeem-msg');
+    if(msg){ msg.textContent=t('share.ref'+window.__wscRedeemRes); msg.className='share-tiny '+(window.__wscRedeemRes==='Ok'?'ok':'err'); }
+  }
+  if(window.__wscRefInfo){
+    const bn=document.getElementById('ref-banner');
+    const ri=window.__wscRefInfo;
+    if(bn){ bn.style.display='block'; bn.textContent=t('share.ref'+ri.res) + (ri.res==='Self' ? '' : ' · '+ri.code); }
+  }
+}
+function wscNativeShare(payload){
+  try{
+    if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.share){
+      window.webkit.messageHandlers.share.postMessage(payload);
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function openShareSheet(kind){
+  if(kind==='poster'){ sharePosterImage(); return; }
+  const pv=document.getElementById('share-preview-text');
+  if(pv) pv.textContent=wscText().text;
+  const ov=document.getElementById('share-overlay');
+  if(ov) ov.style.display='flex';
+}
+function closeShareSheet(){ const ov=document.getElementById('share-overlay'); if(ov) ov.style.display='none'; }
+function closePoster(){ const ov=document.getElementById('poster-overlay'); if(ov) ov.style.display='none'; }
+function openPoster(dataUrl){
+  const img=document.getElementById('poster-img'); if(img) img.src=dataUrl;
+  const dl=document.getElementById('poster-download'); if(dl) dl.href=dataUrl;
+  const ov=document.getElementById('poster-overlay'); if(ov) ov.style.display='flex';
+}
+function doNativeShare(kind){
+  if(kind==='poster'){ sharePosterImage(); return; }
+  const m=wscText();
+  WSC.shares++; wscSave(WSC); refreshShareUI();
+  if(wscNativeShare({kind:'invite', title:m.title, text:m.text, url:m.url})) return;
+  if(navigator.share){
+    navigator.share({title:m.title, text:m.text, url:m.url}).catch(()=>{
+      if(wscCopyFallback(m.text)) zgToast(t('share.copied'));
+    });
+    return;
+  }
+  if(wscCopyFallback(m.text)) zgToast(t('share.copied'));
+}
+
+/* ---------- 战绩海报（Canvas 1080×1440） ---------- */
+function wscRoundRect(g,x,y,w,h,r){
+  g.beginPath();
+  g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+}
+function wscFit(g,text,maxW,px,weight){
+  let p=px;
+  g.font=(weight||'bold')+' '+p+'px '+WSC_FONT;
+  while(g.measureText(text).width>maxW && p>16){ p-=2; g.font=(weight||'bold')+' '+p+'px '+WSC_FONT; }
+  return p;
+}
+function wscWrapDraw(g,text,cx,y,maxW,lh){
+  const lines=[]; let cur='';
+  for(const ch of String(text)){
+    if(g.measureText(cur+ch).width>maxW && cur){
+      const slash=cur.lastIndexOf('/');
+      if(slash>2 && slash<cur.length-1){ lines.push(cur.slice(0,slash+1)); cur=cur.slice(slash+1)+ch; }
+      else { lines.push(cur); cur=ch; }
+    } else { cur+=ch; }
+  }
+  if(cur) lines.push(cur);
+  lines.forEach((l,i)=>g.fillText(l,cx,y+i*lh));
+}
+function buildPoster(){
+  const W=1080,H=1440;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const g=cv.getContext('2d');
+  const bg=g.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#140e08'); bg.addColorStop(.5,'#2a1a0c'); bg.addColorStop(1,'#0f0a05');
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,340,20,W/2,340,720);
+  rg.addColorStop(0,'rgba(212,168,75,.26)'); rg.addColorStop(1,'rgba(212,168,75,0)');
+  g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(212,168,75,.08)';
+  for(let y=86;y<H-60;y+=56) for(let x=86;x<W-60;x+=56){ g.beginPath(); g.arc(x,y,2,0,Math.PI*2); g.fill(); }
+  g.strokeStyle='#d4a84b'; g.lineWidth=6; g.strokeRect(30,30,W-60,H-60);
+  g.strokeStyle='rgba(212,168,75,.4)'; g.lineWidth=2; g.strokeRect(50,50,W-100,H-100);
+  [[50,50],[W-50,50],[50,H-50],[W-50,H-50]].forEach(p=>{
+    g.save(); g.translate(p[0],p[1]); g.rotate(Math.PI/4); g.fillStyle='#d4a84b'; g.fillRect(-11,-11,22,22); g.restore();
+  });
+
+  // 品牌印章 + 名称
+  wscRoundRect(g,92,96,128,128,18); g.fillStyle='#d4a84b'; g.fill();
+  wscRoundRect(g,102,106,108,108,12); g.strokeStyle='rgba(26,18,8,.5)'; g.lineWidth=3; g.stroke();
+  g.fillStyle='#1a1208'; g.textAlign='center'; g.textBaseline='middle'; g.font='bold 52px '+WSC_FONT;
+  g.fillText('WSC',156,162);
+  g.textAlign='left';
+  const title=t('setup.title').replace(/^[^\p{L}\p{N}]+/u,'');
+  g.fillStyle='#f6e2b0'; wscFit(g,title,720,46,'bold'); g.fillText(title,246,146);
+  g.fillStyle='#c9a24a'; g.font='bold 24px '+WSC_FONT;
+  g.fillText(isCJK()?'WARRING STATES CHESS · WSC':'战国争霸棋 · WSC',248,192);
+  g.strokeStyle='rgba(212,168,75,.5)'; g.lineWidth=2; g.beginPath(); g.moveTo(92,266); g.lineTo(W-92,266); g.stroke();
+
+  // 标题与信息
+  const winner=lastResultWinner;
+  const head=(winner? t('result.win',{k:kName(winner)}) : t('result.roundsEnd')).replace(/^[^\p{L}\p{N}]+/u,'');
+  g.textAlign='center'; g.fillStyle='#ffd76a';
+  wscFit(g,head,880,82,'bold'); g.fillText(head,W/2,352);
+  const dt=new Date();
+  const ds=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+  g.fillStyle='#e6cf9a'; g.font='normal 28px '+WSC_FONT;
+  g.fillText(t('hud.round')+' '+currentRound+' / '+(totalRounds>0?totalRounds:'∞')+'  ·  '+ds,W/2,418);
+
+  // 前四名
+  const sc=KINGDOMS.map(k=>({id:k.id,color:k.color,pal:getPalCount(k.id),pts:getScore(k.id),elim:eliminated.has(k.id)}));
+  sc.sort((a,b)=>(a.elim?1:0)-(b.elim?1:0)||b.pal-a.pal||b.pts-a.pts);
+  let y=470;
+  sc.slice(0,4).forEach((s,i)=>{
+    wscRoundRect(g,92,y,W-184,104,16);
+    g.fillStyle=i===0?'rgba(212,168,75,.16)':'rgba(255,255,255,.055)'; g.fill();
+    g.strokeStyle=i===0?'rgba(212,168,75,.75)':'rgba(212,168,75,.22)'; g.lineWidth=2; g.stroke();
+    wscRoundRect(g,92,y,10,104,5); g.fillStyle=s.color; g.fill();
+    g.textAlign='left'; g.textBaseline='middle';
+    g.fillStyle='#d4a84b'; g.font='bold 44px '+WSC_FONT; g.fillText(String(i+1),128,y+53);
+    g.fillStyle=s.color; g.beginPath(); g.arc(198,y+52,14,0,Math.PI*2); g.fill();
+    g.strokeStyle='rgba(255,255,255,.6)'; g.lineWidth=2; g.stroke();
+    g.fillStyle='#f6e2b0'; g.font='bold 42px '+WSC_FONT; g.fillText(kName(s.id),230,y+54);
+    g.textAlign='right'; g.fillStyle='#e6cf9a'; g.font='normal 30px '+WSC_FONT;
+    g.fillText(t('result.palaces')+' '+s.pal+'   '+t('result.army')+' '+s.pts,W-118,y+54);
+    y+=116;
+  });
+
+  // 邀请码面板
+  const py=y+14, ph=H-70-84-py;
+  wscRoundRect(g,92,py,W-184,ph,22); g.fillStyle='rgba(212,168,75,.10)'; g.fill();
+  g.strokeStyle='rgba(212,168,75,.75)'; g.lineWidth=2.5; g.stroke();
+  g.textAlign='center'; g.fillStyle='#c9a24a'; wscFit(g,t('share.posterInviteLabel'),760,26,'bold');
+  g.fillText(t('share.posterInviteLabel'),W/2,py+48);
+  g.fillStyle='#fff3d0'; wscFit(g,WSC.code,760,84,'bold'); g.fillText(WSC.code,W/2,py+128);
+  g.fillStyle='#e6cf9a'; g.font='normal 26px '+WSC_FONT;
+  wscWrapDraw(g,wscShareLink(),W/2,py+190,W-260,34);
+  g.fillStyle='#ffd76a'; wscFit(g,t('share.posterTag'),760,28,'bold');
+  g.fillText(t('share.posterTag'),W/2,py+ph-42);
+
+  // 页脚
+  g.textAlign='center'; g.fillStyle='#b08d4f'; wscFit(g,t('share.posterFooter'),860,24,'normal');
+  g.fillText(t('share.posterFooter'),W/2,H-78);
+  return cv.toDataURL('image/jpeg', 0.92);
+}
+function sharePosterImage(){
+  const ov=document.getElementById('result-overlay');
+  if(!lastResultWinner && (!ov || ov.style.display!=='flex')){ zgToast(t('share.tipNoGame')); return; }
+  let dataUrl='';
+  try{ dataUrl=buildPoster(); }catch(e){ zgToast(t('share.tipNoGame')); return; }
+  const m=wscText();
+  WSC.shares++; wscSave(WSC); refreshShareUI();
+  if(wscNativeShare({kind:'poster', title:m.title, text:m.text, image:dataUrl.split(',')[1]})) return;
+  try{
+    const arr=dataUrl.split(','), bin=atob(arr[1]), bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    const file=new File([bytes],'wsc-result-poster.jpg',{type:'image/jpeg'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file], text:m.text, title:m.title}).catch(()=>{ openPoster(dataUrl); });
+      return;
+    }
+  }catch(e){}
+  openPoster(dataUrl);
+  zgToast(t('share.posterHint'));
+}
+
+/* ---------- 初始化 ---------- */
+WSC=wscLoad();
+(function initWSCShare(){
+  Object.assign(I18N.zh||{}, WSC_UI.zh);
+  Object.assign(I18N.en||{}, WSC_UI.en);
+  let qs=null;
+  try{ qs=new URLSearchParams(location.search); }catch(e){}
+  const qlang=(qs&&qs.get('lang')||'').trim();
+  if(qlang && I18N[qlang] && qlang!==currentLang){
+    try{ setLanguage(qlang,true); }catch(e){}
+  }
+  // 重新翻译静态 DOM（确保分享新词条生效）
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML=t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{ el.title=t(el.dataset.i18nTitle); });
+  // 处理分享链接带来的 ref 参数
+  const inRef=((qs&&qs.get('ref'))||'').trim().toUpperCase();
+  if(inRef){
+    if(inRef===WSC.code){
+      window.__wscRefInfo={res:'Self', code:inRef};
+    }else{
+      const r=redeemCodeSilent(inRef);
+      window.__wscRefInfo={res:r, code:inRef};
+      if(r==='Ok'){ WSC.skin=true; wscSave(WSC); }
+    }
+  }
+  refreshShareUI();
+  try{ drawBoard(); }catch(e){}
+})();
+
+</script>
+</body>
+</html>
