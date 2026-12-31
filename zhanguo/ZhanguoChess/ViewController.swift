@@ -1,8 +1,22 @@
 import UIKit
 import WebKit
 
+/// 转发 WKScriptMessageHandler，避免 WKUserContentController 强引用 ViewController 造成循环引用
+final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
+    weak var delegate: WKScriptMessageHandler?
+
+    init(delegate: WKScriptMessageHandler) {
+        self.delegate = delegate
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        delegate?.userContentController(userContentController, didReceive: message)
+    }
+}
+
 /// 主控制器：以本地 WKWebView 承载游戏，完全离线运行，不请求任何网络资源。
-final class ViewController: UIViewController, WKNavigationDelegate {
+/// 唯一的外部交互是「全球分享」：由页面调用系统分享面板（UIActivityViewController）把邀请文案 / 战绩海报交给用户自选渠道。
+final class ViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler {
 
     private var webView: WKWebView!
 
@@ -14,6 +28,8 @@ final class ViewController: UIViewController, WKNavigationDelegate {
         configuration.allowsInlineMediaPlayback = true
         // 允许游戏内的 Web Audio 在用户点击「开始游戏」后直接发声
         configuration.mediaTypesRequiringUserActionForPlayback = []
+        // 全球分享桥接：页面调用 window.webkit.messageHandlers.share.postMessage({text, url, image})
+        configuration.userContentController.add(WeakScriptMessageHandler(delegate: self), name: "share")
 
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = self
@@ -43,6 +59,34 @@ final class ViewController: UIViewController, WKNavigationDelegate {
             return
         }
         webView.loadFileURL(htmlURL, allowingReadAccessTo: gameDir)
+    }
+
+    // MARK: - 全球分享（系统分享面板）
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "share", let body = message.body as? [String: Any] else { return }
+        var items: [Any] = []
+        if let b64 = body["image"] as? String,
+           let data = Data(base64Encoded: b64),
+           let image = UIImage(data: data) {
+            items.append(image)
+        }
+        if let text = body["text"] as? String, !text.isEmpty {
+            items.append(text)
+        } else if let urlString = body["url"] as? String, let url = URL(string: urlString) {
+            items.append(url)
+        }
+        guard !items.isEmpty else { return }
+        let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if let popover = activity.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.presentedViewController == nil else { return }
+            self.present(activity, animated: true)
+        }
     }
 
     // 支持 iPhone/iPad 竖横屏
