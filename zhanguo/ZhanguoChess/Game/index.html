@@ -239,6 +239,37 @@ button{font-family:inherit;touch-action:manipulation}
 body.lang-latin{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 body.lang-rtl .dialog,body.lang-rtl .rules-body,body.lang-rtl .hint{text-align:right}
 body.lang-rtl .form-cell,body.lang-rtl .lang-picker{direction:rtl}
+/* ================= 全球分享 · 邀请裂变 (WSC Global Share) ================= */
+.brand-sub{font-size:11px;letter-spacing:1px;color:#a07a2c;margin:-4px 0 8px;font-weight:bold}
+.brand-sub b{display:inline-block;background:#d4a84b;color:#fff;border-radius:4px;padding:1px 5px;letter-spacing:1.5px;margin-right:3px}
+.share-mini{background:#faf5eb;border:1px dashed #d4a84b;border-radius:10px;padding:8px;margin:8px 0 4px;text-align:left}
+.share-mini-row{display:flex;gap:6px;align-items:center;margin-top:6px}
+.share-mini-row:first-child{margin-top:0}
+.share-mini .btn{flex:0 0 auto;margin:0}
+.btn-mini{padding:6px 10px;font-size:12.5px;min-height:36px;border-radius:7px;white-space:nowrap}
+.share-chip{flex:1;text-align:center;font-weight:bold;font-size:14px;letter-spacing:1.5px;color:#5c3d0e;background:#fff;border:1.5px solid #d4a84b;border-radius:7px;padding:7px 4px;font-family:ui-monospace,Menlo,Consolas,monospace}
+#ref-input{flex:1;min-width:0;text-transform:uppercase;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;font-size:13px;padding:6px 4px}
+.share-tiny{font-size:11px;color:#8b6914;line-height:1.5;margin-top:5px;text-align:center}
+.share-tiny.ok{color:#1a7f37;font-weight:bold}
+.share-tiny.err{color:#c0392b;font-weight:bold}
+.ref-banner{display:none;background:linear-gradient(90deg,#fff3cd,#ffe9a8);border:1.5px solid #d4a84b;color:#7a4d00;font-size:12.5px;font-weight:bold;border-radius:9px;padding:8px 10px;margin:4px 0 8px;line-height:1.5}
+.share-hub{background:#faf5eb;border:1.5px solid #e0d0b0;border-radius:12px;padding:10px;margin:4px 0 10px}
+.share-hub .sub-title{margin:2px 0 8px}
+.share-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.share-stat{background:#fff;border:1px solid #e6d5ae;border-radius:8px;padding:6px 2px;text-align:center}
+.share-stat b{display:block;font-size:15px;color:#8b5a00;line-height:1.35}
+.share-stat span{font-size:10px;color:#8b6914}
+.share-code-row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.share-code{flex:1;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:bold;letter-spacing:2px;font-size:17px;color:#7a3b00;background:#fff;border:1.5px dashed #d4a84b;border-radius:8px;padding:8px 4px}
+.share-hub .more-grid{gap:6px}
+.share-hub .more-grid .btn{min-height:44px;font-size:13px;padding:8px 4px}
+.share-dialog{max-width:430px}
+.share-preview{background:#faf5eb;border:1px dashed #d4a84b;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.65;color:#5c3d0e;text-align:left;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow-y:auto;margin-bottom:6px}
+.poster-dialog{max-width:400px}
+.zg-toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,16px);background:rgba(40,26,8,.94);color:#ffe9b0;font-size:13px;font-weight:bold;padding:10px 16px;border-radius:22px;z-index:9999;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;max-width:86vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.zg-toast.show{opacity:1;transform:translate(-50%,0)}
+body.lang-rtl .share-preview,body.lang-rtl .share-mini{text-align:right}
+
 </style>
 </head>
 <body>
@@ -248,6 +279,20 @@ body.lang-rtl .form-cell,body.lang-rtl .lang-picker{direction:rtl}
   <div class="dialog">
     <div class="lang-picker"><label data-i18n="lang.label">🌐 语言</label><select class="lang-select" id="lang-select-setup"></select></div>
     <h3 data-i18n="setup.title">🏯 战国争霸棋</h3>
+    <div class="brand-sub"><b>WSC</b> <span data-i18n="brand.sub">Warring States Chess · 简称 WSC</span></div>
+    <div class="ref-banner" id="ref-banner"></div>
+    <div class="share-mini" id="setup-share">
+      <div class="share-mini-row">
+        <span class="share-chip" id="setup-code-chip" title="WSC">WSC-XXXXXX</span>
+        <button class="btn btn-mini" onclick="openShareSheet('invite')" data-i18n="share.inviteBtn">📣 邀请好友</button>
+      </div>
+      <div class="share-mini-row">
+        <input id="ref-input" type="text" maxlength="10" placeholder="WSC-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn btn-mini" onclick="redeemCode()" data-i18n="share.redeemBtn">🎁 领取</button>
+      </div>
+      <div class="share-tiny" id="setup-redeem-msg"></div>
+    </div>
+
     <label data-i18n="setup.modeLabel">快速对局模式（手机推荐「单人挑战」）</label>
     <div class="preset-row" id="preset-row">
       <button class="preset-btn active" data-preset="solo"><span data-i18n="setup.presetSolo">单人挑战</span><small data-i18n="setup.presetSoloSub">1 真人 + 7 AI</small></button>
@@ -340,6 +385,25 @@ body.lang-rtl .form-cell,body.lang-rtl .lang-picker{direction:rtl}
       <!-- 分界面 4：更多操作 -->
       <div class="tab-page" id="page-more" style="display:none;">
         <div class="lang-picker"><label data-i18n="lang.label">🌐 语言</label><select class="lang-select" id="lang-select-more"></select></div>
+        <div class="share-hub" id="share-hub">
+          <div class="sub-title"><span data-i18n="share.hubTitle">🌍 全球分享 · 邀请好友</span> <small data-i18n="share.hubSub">邀好友同弈，解锁玄金棋盘</small></div>
+          <div class="share-grid">
+            <div class="share-stat"><b id="share-stat-rank">Lv.1</b><span data-i18n="share.rank">传播等级</span></div>
+            <div class="share-stat"><b id="share-stat-invited">0</b><span data-i18n="share.invited">已邀请</span></div>
+            <div class="share-stat"><b id="share-stat-shares">0</b><span data-i18n="share.shares">分享次数</span></div>
+          </div>
+          <div class="share-code-row">
+            <span class="share-code" id="share-code-big" onclick="copyInviteCode()">WSC-XXXXXX</span>
+            <button class="btn btn-mini" onclick="copyInvite()" data-i18n="share.copyBtn">📋 复制邀请</button>
+          </div>
+          <div class="more-grid">
+            <button class="btn btn-primary" onclick="openShareSheet('invite')" data-i18n="share.inviteBtn">📣 邀请好友</button>
+            <button class="btn" onclick="openShareSheet('poster')" data-i18n="share.posterBtn">🖼️ 战绩海报</button>
+          </div>
+          <button class="btn btn-block" id="btn-skin" onclick="toggleGoldSkin()" style="display:none;">✨ 切换玄金棋盘</button>
+          <div class="share-tiny" id="share-tip"></div>
+        </div>
+
         <div class="sub-title" data-i18n="more.title">⚙️ 对局操作</div>
         <div class="more-grid">
           <button class="btn" id="btn-undo-m" onclick="undoMove()" data-i18n="more.undo">↩️ 悔棋</button>
@@ -376,6 +440,32 @@ body.lang-rtl .form-cell,body.lang-rtl .lang-picker{direction:rtl}
 
 <div class="ai-thinking" id="ai-thinking" data-i18n="ai.thinking">🤖 AI 思考中...</div>
 
+
+<!-- ================= 全球分享弹层 ================= -->
+<div class="overlay" id="share-overlay" style="display:none;" onclick="closeShareSheet()">
+  <div class="dialog share-dialog" onclick="event.stopPropagation()">
+    <h3 data-i18n="share.sheetTitle">📣 邀请全球棋友</h3>
+    <div class="share-preview" id="share-preview-text"></div>
+    <button class="btn btn-primary btn-block" onclick="doNativeShare('invite')" data-i18n="share.sendBtn">🚀 立即分享</button>
+    <div class="more-grid" style="margin-top:8px;">
+      <button class="btn" onclick="copyInvite()" data-i18n="share.copyBtn">📋 复制邀请</button>
+      <button class="btn" onclick="doNativeShare('poster')" data-i18n="share.posterSendBtn">🖼️ 分享战绩海报</button>
+    </div>
+    <button class="btn btn-block" onclick="closeShareSheet()" data-i18n="share.close">关闭</button>
+  </div>
+</div>
+<div class="overlay" id="poster-overlay" style="display:none;" onclick="closePoster()">
+  <div class="dialog poster-dialog" onclick="event.stopPropagation()">
+    <h3 data-i18n="share.posterTitle">🖼️ 我的战绩海报</h3>
+    <img id="poster-img" alt="WSC poster" style="width:100%;border-radius:10px;display:block;box-shadow:0 4px 18px rgba(0,0,0,.25);">
+    <button class="btn btn-primary btn-block" onclick="sharePosterImage()" data-i18n="share.sendPoster">🚀 保存 / 分享海报</button>
+    <a class="btn btn-block" id="poster-download" download="wsc-result-poster.png" style="text-decoration:none;" data-i18n="share.downloadPoster">⬇️ 保存图片到本地</a>
+    <div class="share-tiny" data-i18n="share.posterHint">iPhone 点上方按钮呼出系统分享；也可长按海报保存到相册</div>
+    <button class="btn btn-block" onclick="closePoster()" data-i18n="share.close">关闭</button>
+  </div>
+</div>
+<div id="zg-toast" class="zg-toast"></div>
+
 <div class="overlay" id="rules-overlay" style="display:none;" onclick="this.style.display='none'">
   <div class="dialog" style="text-align:left;max-width:560px;" onclick="event.stopPropagation()">
     <h3 style="text-align:center;" data-i18n="rules.title">📜 游戏规则</h3>
@@ -400,6 +490,11 @@ body.lang-rtl .form-cell,body.lang-rtl .lang-picker{direction:rtl}
     <h3 id="result-title" data-i18n="result.title">🏆 游戏结束</h3>
     <div id="result-body"></div>
     <button class="btn btn-primary btn-block" onclick="newGame()" data-i18n="result.playAgain">🔄 再来一局</button>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn" onclick="openShareSheet('poster')" data-i18n="share.posterBtn2">🖼️ 分享战绩海报</button>
+      <button class="btn btn-primary" onclick="openShareSheet('invite')" data-i18n="share.inviteBtn">📣 邀请好友</button>
+    </div>
+
   </div>
 </div>
 
@@ -1034,6 +1129,7 @@ function setLanguage(code, keepAuto){
   if(typeof drawBoard==='function') drawBoard();
   if(typeof renderMusicBtn==='function') renderMusicBtn();
   if(typeof refreshResult==='function') refreshResult();
+  if(typeof refreshShareUI==='function') refreshShareUI();
 }
 
 // ==================== 常量 ====================
@@ -1584,12 +1680,12 @@ function drawBoard(){
   ctx.clearRect(0,0,canvas.width,canvas.height);
   const s=(viewSize/CANVAS_W)*cam.zoom*viewDpr;
   ctx.setTransform(s,0,0,s,(viewSize*viewDpr/2)-cam.cx*s,(viewSize*viewDpr/2)-cam.cy*s);
-  ctx.fillStyle='#f5e0b7';ctx.fillRect(-200,-200,CANVAS_W+400,CANVAS_H+400);
-  ctx.fillStyle='#faf0d7';ctx.fillRect(MARGIN-8,MARGIN-8,BOARD_PX+16,BOARD_PX+16);
-  ctx.strokeStyle='#5c3d0e';ctx.lineWidth=3;ctx.strokeRect(MARGIN-2,MARGIN-2,BOARD_PX+4,BOARD_PX+4);
-  ctx.strokeStyle='#8b6914';ctx.lineWidth=.8;
+  ctx.fillStyle=(window.__goldSkin?'#17110b':'#f5e0b7');ctx.fillRect(-200,-200,CANVAS_W+400,CANVAS_H+400);
+  ctx.fillStyle=(window.__goldSkin?'#241a10':'#faf0d7');ctx.fillRect(MARGIN-8,MARGIN-8,BOARD_PX+16,BOARD_PX+16);
+  ctx.strokeStyle=(window.__goldSkin?'#d4a84b':'#5c3d0e');ctx.lineWidth=3;ctx.strokeRect(MARGIN-2,MARGIN-2,BOARD_PX+4,BOARD_PX+4);
+  ctx.strokeStyle=(window.__goldSkin?'rgba(212,168,75,.55)':'#8b6914');ctx.lineWidth=.8;
   for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(px(i),py(0));ctx.lineTo(px(i),py(N));ctx.stroke();ctx.beginPath();ctx.moveTo(px(0),py(i));ctx.lineTo(px(N),py(i));ctx.stroke();}
-  ctx.fillStyle='#5c3d0e';ctx.font='bold 11px "PingFang SC","Microsoft YaHei"';ctx.textAlign='center';
+  ctx.fillStyle=(window.__goldSkin?'#e9c877':'#5c3d0e');ctx.font='bold 11px "PingFang SC","Microsoft YaHei"';ctx.textAlign='center';
   for(let i=0;i<=N;i++){ctx.fillText(COLS[i],px(i),MARGIN-12);ctx.fillText(COLS[i],px(i),MARGIN+BOARD_PX+18);}
   for(let i=0;i<=N;i++){ctx.fillText(String(i+1),MARGIN-20,py(i)+4);ctx.fillText(String(i+1),MARGIN+BOARD_PX+20,py(i)+4);}
   TERRAIN.forEach(k=>{
@@ -1892,6 +1988,426 @@ function newGame(){
   layoutBoard();drawBoard();updateUI();
   log('log.welcome');
 })();
+/* ===== WSC Global Share ===== */
+/* ==================== 全球分享 · 邀请裂变 (WSC Global Share) ==================== */
+const WSC_PAGE='https://speanutsuperman.github.io/putian-ios-release/zhanguo/play.html';
+const WSC_STATE_KEY='zg_wsc_share_v1';
+const WSC_REF_RE=/^WSC-[A-Z0-9]{6}$/;
+const WSC_FONT='"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+const WSC_UI={
+  zh:{
+    'brand.sub':'Warring States Chess · 简称 WSC',
+    'share.inviteBtn':'📣 邀请好友',
+    'share.hubTitle':'🌍 全球分享 · 邀请好友',
+    'share.hubSub':'邀好友同弈，解锁玄金棋盘',
+    'share.rank':'传播等级',
+    'share.invited':'已邀请',
+    'share.shares':'分享次数',
+    'share.copyBtn':'📋 复制邀请',
+    'share.posterBtn':'🖼️ 战绩海报',
+    'share.posterBtn2':'🖼️ 分享战绩海报',
+    'share.skinOn':'✨ 玄金棋盘：开（点击关闭）',
+    'share.skinOff':'✨ 切换玄金棋盘',
+    'share.redeemBtn':'🎁 领取',
+    'share.redeemPh':'填好友邀请码 WSC-XXXXXX',
+    'share.redeemOk':'🎉 领取成功！玄金棋盘皮肤已解锁',
+    'share.refOk':'🎉 领取成功！「玄金棋盘」皮肤已解锁，可在「更多」页切换',
+    'share.refSelf':'这是你自己的邀请码，发给好友使用吧',
+    'share.refDup':'该邀请码已领取过',
+    'share.refBad':'邀请码格式应为 WSC-XXXXXX',
+    'share.refMax':'本机最多领取 50 个邀请码',
+    'share.copied':'邀请文案已复制，快粘贴发给好友吧',
+    'share.codeCopied':'邀请码已复制',
+    'share.sheetTitle':'📣 邀请全球棋友',
+    'share.sendBtn':'🚀 立即分享',
+    'share.posterSendBtn':'🖼️ 分享战绩海报',
+    'share.close':'关闭',
+    'share.posterTitle':'🖼️ 我的战绩海报',
+    'share.sendPoster':'🚀 保存 / 分享海报',
+    'share.downloadPoster':'⬇️ 保存图片到本地',
+    'share.posterHint':'iPhone 点上方按钮呼出系统分享；也可长按海报保存到相册',
+    'share.tipNoGame':'还没有对局战绩，先来一局吧！',
+    'share.rank1':'初出茅庐',
+    'share.rank2':'纵横使者',
+    'share.rank3':'合纵先锋',
+    'share.rank4':'天下共主',
+    'share.rankTip':'再邀请 {n} 位好友解锁下一等级',
+    'share.rankMax':'已达最高传播等级，天下共主！',
+    'share.posterInviteLabel':'我的邀请码 · 扫码/访问立即对战',
+    'share.posterTag':'全球同弈 · 以棋会友',
+    'share.posterFooter':'自主创新玩法 · © 2026 黄俊超 · WSC'
+  },
+  en:{
+    'brand.sub':'Warring States Chess · Abbr. WSC',
+    'share.inviteBtn':'📣 Invite Friends',
+    'share.hubTitle':'🌍 Share & Invite Worldwide',
+    'share.hubSub':'Invite friends to unlock the Golden Board',
+    'share.rank':'Sharer Rank',
+    'share.invited':'Invited',
+    'share.shares':'Shares',
+    'share.copyBtn':'📋 Copy Invite',
+    'share.posterBtn':'🖼️ Result Poster',
+    'share.posterBtn2':'🖼️ Share Result Poster',
+    'share.skinOn':'✨ Golden Board: ON (tap to turn off)',
+    'share.skinOff':'✨ Switch to Golden Board',
+    'share.redeemBtn':'🎁 Redeem',
+    'share.redeemPh':'Friend code WSC-XXXXXX',
+    'share.redeemOk':'🎉 Redeemed! Golden Board skin unlocked',
+    'share.refOk':'🎉 Redeemed! The Golden Board skin is unlocked — toggle it on the More tab',
+    'share.refSelf':'This is your own invite code — send it to a friend instead',
+    'share.refDup':'This invite code has already been redeemed',
+    'share.refBad':'Invite code format: WSC-XXXXXX',
+    'share.refMax':'Up to 50 invite codes per device',
+    'share.copied':'Invite copied — paste it to your friends',
+    'share.codeCopied':'Invite code copied',
+    'share.sheetTitle':'📣 Invite Players Worldwide',
+    'share.sendBtn':'🚀 Share Now',
+    'share.posterSendBtn':'🖼️ Share Result Poster',
+    'share.close':'Close',
+    'share.posterTitle':'🖼️ My Result Poster',
+    'share.sendPoster':'🚀 Save / Share Poster',
+    'share.downloadPoster':'⬇️ Download Image',
+    'share.posterHint':'Tap the button to open the system share sheet, or long-press the poster to save it',
+    'share.tipNoGame':'No match result yet — play a game first!',
+    'share.rank1':'Newcomer',
+    'share.rank2':'Envoy',
+    'share.rank3':'Coalition Vanguard',
+    'share.rank4':'Overlord',
+    'share.rankTip':'Invite {n} more friend(s) to reach the next rank',
+    'share.rankMax':'Top rank reached — Overlord!',
+    'share.posterInviteLabel':'MY INVITE CODE · PLAY INSTANTLY',
+    'share.posterTag':'Play chess, make friends worldwide',
+    'share.posterFooter':'Original gameplay · © 2026 Huang Junchao · WSC'
+  }
+};
+const WSC_TXT={
+  zh:{title:'战国争霸棋 WSC · 邀你对弈',body:'⚔️【战国争霸棋 · WSC】八国逐鹿、20×20 棋盘、自主创新玩法，邀你开局！\n🎁 我的邀请码：{code}\n📲 免安装立即试玩：{link}\n🏆 App Store 搜索「战国争霸棋」'},
+  en:{title:'Warring States Chess (WSC) — Challenge Me',body:'⚔️ Warring States Chess (WSC) — an original 8-faction, 20×20 strategy board game. Challenge me!\n🎁 Invite code: {code}\n📲 Play free in your browser: {link}\n🏆 App Store: search "Warring States Chess"'},
+  'zh-TW':{title:'戰國爭霸棋 WSC · 邀你對弈',body:'⚔️【戰國爭霸棋 · WSC】八國逐鹿、20×20 棋盤、自主創新玩法，邀你開局！\n🎁 我的邀請碼：{code}\n📲 免安裝立即試玩：{link}\n🏆 App Store 搜尋「戰國爭霸棋」'},
+  ja:{title:'戦国争覇棋 WSC · 対局しませんか',body:'⚔️ 戦国争覇棋（WSC）— 8勢力・20×20のオリジナル戦略ボードゲーム！\n🎁 招待コード：{code}\n📲 ブラウザで今すぐ対局：{link}\n🏆 App Store で「戦国争覇棋」を検索'},
+  ko:{title:'전국쟁패기 WSC · 대결 신청',body:'⚔️ 전국쟁패기(WSC) — 8개 세력, 20×20 오리지널 전략 보드게임! 함께 두실 분!\n🎁 초대 코드: {code}\n📲 브라우저에서 바로 플레이: {link}\n🏆 App Store에서 "전국쟁패기" 검색'},
+  fr:{title:'Warring States Chess (WSC) — Défiez-moi',body:'⚔️ Warring States Chess (WSC) — un jeu de stratégie original à 8 factions sur plateau 20×20. Défiez-moi !\n🎁 Code d\'invitation : {code}\n📲 Jouer dans le navigateur : {link}\n🏆 App Store : recherchez « Warring States Chess »'},
+  de:{title:'Warring States Chess (WSC) – Fordere mich heraus',body:'⚔️ Warring States Chess (WSC) – ein originelles Strategie-Brettspiel mit 8 Fraktionen auf einem 20×20-Feld. Fordere mich heraus!\n🎁 Einladungscode: {code}\n📲 Direkt im Browser spielen: {link}\n🏆 App Store: „Warring States Chess“ suchen'},
+  es:{title:'Warring States Chess (WSC) — Te desafío',body:'⚔️ Warring States Chess (WSC): un juego de estrategia original de 8 facciones en tablero 20×20. ¡Te desafío!\n🎁 Código de invitación: {code}\n📲 Juega gratis en el navegador: {link}\n🏆 App Store: busca "Warring States Chess"'},
+  pt:{title:'Warring States Chess (WSC) — Aceito o desafio',body:'⚔️ Warring States Chess (WSC) — um jogo de estratégia original de 8 facções em tabuleiro 20×20. Desafio você!\n🎁 Código de convite: {code}\n📲 Jogue grátis no navegador: {link}\n🏆 App Store: busque "Warring States Chess"'},
+  it:{title:'Warring States Chess (WSC) — Ti sfido',body:'⚔️ Warring States Chess (WSC) — un gioco di strategia originale con 8 fazioni su tavola 20×20. Ti sfido!\n🎁 Codice invito: {code}\n📲 Gioca gratis nel browser: {link}\n🏆 App Store: cerca "Warring States Chess"'},
+  ru:{title:'Warring States Chess (WSC) — вызов брошен',body:'⚔️ Warring States Chess (WSC) — оригинальная стратегическая игра: 8 фракций, доска 20×20. Сыграем?\n🎁 Код приглашения: {code}\n📲 Играть бесплатно в браузере: {link}\n🏆 App Store: ищите «Warring States Chess»'},
+  ar:{title:'Warring States Chess (WSC) — هل تقبل التحدي؟',body:'⚔️ Warring States Chess (WSC) — لعبة استراتيجية أصلية بثمانية فصائل ولوحة 20×20. هل تقبل التحدي؟\n🎁 رمز الدعوة: {code}\n📲 العب مجانًا في المتصفح: {link}\n🏆 App Store: ابحث عن "Warring States Chess"'}
+};
+
+var WSC=null;
+var _wscToastTimer=null;
+
+function wscGenCode(n){
+  const abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s='',buf=null;
+  try{ buf=new Uint32Array(n); crypto.getRandomValues(buf); }catch(e){}
+  for(let i=0;i<n;i++){
+    const r=buf?buf[i]:(Math.floor(Math.random()*4294967296));
+    s+=abc[r%abc.length];
+  }
+  return 'WSC-'+s;
+}
+function wscSave(st){ try{ localStorage.setItem(WSC_STATE_KEY, JSON.stringify(st)); }catch(e){} }
+function wscLoad(){
+  let st=null;
+  try{ st=JSON.parse(localStorage.getItem(WSC_STATE_KEY)||'null'); }catch(e){}
+  if(!st||typeof st!=='object') st={};
+  if(!WSC_REF_RE.test(st.code||'')) st.code=wscGenCode(6);
+  st.redeemed=Array.isArray(st.redeemed)?st.redeemed.filter(x=>WSC_REF_RE.test(x)):[];
+  st.shares=Math.max(0,parseInt(st.shares,10)||0);
+  st.skin=!!st.skin;
+  wscSave(st);
+  return st;
+}
+function wscRank(n){ return n>=10?4:n>=3?3:n>=1?2:1; }
+function wscShareLink(){
+  let base=WSC_PAGE;
+  if(/^https?:$/.test(location.protocol)) base=location.origin+location.pathname;
+  return base+'?ref='+encodeURIComponent(WSC.code)+'&lang='+encodeURIComponent(currentLang);
+}
+function wscText(){
+  const L=WSC_TXT[currentLang]||WSC_TXT.en;
+  const link=wscShareLink();
+  return {title:L.title, text:L.body.split('{code}').join(WSC.code).split('{link}').join(link), url:wscShareLink()};
+}
+function zgToast(msg){
+  const el=document.getElementById('zg-toast'); if(!el) return;
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(_wscToastTimer);
+  _wscToastTimer=setTimeout(()=>el.classList.remove('show'),2400);
+}
+function wscCopyFallback(text){
+  let ok=false;
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ ta.setSelectionRange(0,text.length); }catch(e){}
+    ok=document.execCommand('copy');
+    document.body.removeChild(ta);
+  }catch(e){ ok=false; }
+  return ok;
+}
+function wscCopy(text, okMsg){
+  const done=()=>zgToast(okMsg);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>{ if(wscCopyFallback(text)) done(); else zgToast(t('share.copyBtn')); });
+  }else{
+    if(wscCopyFallback(text)) done(); else zgToast(t('share.copyBtn'));
+  }
+}
+function copyInvite(){
+  const m=wscText();
+  wscCopy(m.text, t('share.copied'));
+}
+function copyInviteCode(){
+  wscCopy(WSC.code, t('share.codeCopied'));
+}
+function redeemCodeSilent(raw){
+  const code=String(raw||'').trim().toUpperCase();
+  if(!WSC_REF_RE.test(code)) return 'Bad';
+  if(code===WSC.code) return 'Self';
+  if(WSC.redeemed.indexOf(code)>=0) return 'Dup';
+  if(WSC.redeemed.length>=50) return 'Max';
+  WSC.redeemed.push(code);
+  wscSave(WSC);
+  return 'Ok';
+}
+function redeemCode(){
+  const inp=document.getElementById('ref-input'); if(!inp) return;
+  const r=redeemCodeSilent(inp.value);
+  window.__wscRedeemRes=r;
+  const msg=document.getElementById('setup-redeem-msg');
+  if(msg){ msg.textContent=t('share.ref'+r); msg.className='share-tiny '+(r==='Ok'?'ok':'err'); }
+  if(r==='Ok'){
+    inp.value='';
+    if(!WSC.skin){ WSC.skin=true; wscSave(WSC); }
+    refreshShareUI(); drawBoard();
+    zgToast(t('share.redeemOk'));
+  }
+}
+function toggleGoldSkin(){
+  if(!WSC||!WSC.redeemed.length){ zgToast(t('share.hubSub')); return; }
+  WSC.skin=!WSC.skin; wscSave(WSC); refreshShareUI(); drawBoard();
+  zgToast(t(WSC.skin?'share.skinOn':'share.skinOff'));
+}
+function refreshShareUI(){
+  if(!WSC) return;
+  const n=WSC.redeemed.length;
+  const set=(id,txt)=>{ const e=document.getElementById(id); if(e) e.textContent=txt; };
+  set('setup-code-chip', WSC.code);
+  set('share-code-big', WSC.code);
+  set('share-stat-invited', String(n));
+  set('share-stat-shares', String(WSC.shares));
+  const rk=wscRank(n);
+  set('share-stat-rank', 'Lv.'+rk+' '+t('share.rank'+rk));
+  const ri=document.getElementById('ref-input'); if(ri) ri.placeholder=t('share.redeemPh');
+  const next=rk===1?1:rk===2?3:rk===3?10:0;
+  set('share-tip', next? t('share.rankTip',{n:Math.max(1,next-n)}) : t('share.rankMax'));
+  window.__goldSkin=!!(WSC.skin && n>0);
+  const bs=document.getElementById('btn-skin');
+  if(bs){ bs.style.display=n>0?'block':'none'; bs.textContent=t(window.__goldSkin?'share.skinOn':'share.skinOff'); }
+  const pv=document.getElementById('share-preview-text');
+  if(pv) pv.textContent=wscText().text;
+  if(window.__wscRedeemRes){
+    const msg=document.getElementById('setup-redeem-msg');
+    if(msg){ msg.textContent=t('share.ref'+window.__wscRedeemRes); msg.className='share-tiny '+(window.__wscRedeemRes==='Ok'?'ok':'err'); }
+  }
+  if(window.__wscRefInfo){
+    const bn=document.getElementById('ref-banner');
+    const ri=window.__wscRefInfo;
+    if(bn){ bn.style.display='block'; bn.textContent=t('share.ref'+ri.res) + (ri.res==='Self' ? '' : ' · '+ri.code); }
+  }
+}
+function wscNativeShare(payload){
+  try{
+    if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.share){
+      window.webkit.messageHandlers.share.postMessage(payload);
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function openShareSheet(kind){
+  if(kind==='poster'){ sharePosterImage(); return; }
+  const pv=document.getElementById('share-preview-text');
+  if(pv) pv.textContent=wscText().text;
+  const ov=document.getElementById('share-overlay');
+  if(ov) ov.style.display='flex';
+}
+function closeShareSheet(){ const ov=document.getElementById('share-overlay'); if(ov) ov.style.display='none'; }
+function closePoster(){ const ov=document.getElementById('poster-overlay'); if(ov) ov.style.display='none'; }
+function openPoster(dataUrl){
+  const img=document.getElementById('poster-img'); if(img) img.src=dataUrl;
+  const dl=document.getElementById('poster-download'); if(dl) dl.href=dataUrl;
+  const ov=document.getElementById('poster-overlay'); if(ov) ov.style.display='flex';
+}
+function doNativeShare(kind){
+  if(kind==='poster'){ sharePosterImage(); return; }
+  const m=wscText();
+  WSC.shares++; wscSave(WSC); refreshShareUI();
+  if(wscNativeShare({kind:'invite', title:m.title, text:m.text, url:m.url})) return;
+  if(navigator.share){
+    navigator.share({title:m.title, text:m.text, url:m.url}).catch(()=>{
+      if(wscCopyFallback(m.text)) zgToast(t('share.copied'));
+    });
+    return;
+  }
+  if(wscCopyFallback(m.text)) zgToast(t('share.copied'));
+}
+
+/* ---------- 战绩海报（Canvas 1080×1440） ---------- */
+function wscRoundRect(g,x,y,w,h,r){
+  g.beginPath();
+  g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+}
+function wscFit(g,text,maxW,px,weight){
+  let p=px;
+  g.font=(weight||'bold')+' '+p+'px '+WSC_FONT;
+  while(g.measureText(text).width>maxW && p>16){ p-=2; g.font=(weight||'bold')+' '+p+'px '+WSC_FONT; }
+  return p;
+}
+function wscWrapDraw(g,text,cx,y,maxW,lh){
+  const lines=[]; let cur='';
+  for(const ch of String(text)){
+    if(g.measureText(cur+ch).width>maxW && cur){
+      const slash=cur.lastIndexOf('/');
+      if(slash>2 && slash<cur.length-1){ lines.push(cur.slice(0,slash+1)); cur=cur.slice(slash+1)+ch; }
+      else { lines.push(cur); cur=ch; }
+    } else { cur+=ch; }
+  }
+  if(cur) lines.push(cur);
+  lines.forEach((l,i)=>g.fillText(l,cx,y+i*lh));
+}
+function buildPoster(){
+  const W=1080,H=1440;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const g=cv.getContext('2d');
+  const bg=g.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#140e08'); bg.addColorStop(.5,'#2a1a0c'); bg.addColorStop(1,'#0f0a05');
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,340,20,W/2,340,720);
+  rg.addColorStop(0,'rgba(212,168,75,.26)'); rg.addColorStop(1,'rgba(212,168,75,0)');
+  g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(212,168,75,.08)';
+  for(let y=86;y<H-60;y+=56) for(let x=86;x<W-60;x+=56){ g.beginPath(); g.arc(x,y,2,0,Math.PI*2); g.fill(); }
+  g.strokeStyle='#d4a84b'; g.lineWidth=6; g.strokeRect(30,30,W-60,H-60);
+  g.strokeStyle='rgba(212,168,75,.4)'; g.lineWidth=2; g.strokeRect(50,50,W-100,H-100);
+  [[50,50],[W-50,50],[50,H-50],[W-50,H-50]].forEach(p=>{
+    g.save(); g.translate(p[0],p[1]); g.rotate(Math.PI/4); g.fillStyle='#d4a84b'; g.fillRect(-11,-11,22,22); g.restore();
+  });
+
+  // 品牌印章 + 名称
+  wscRoundRect(g,92,96,128,128,18); g.fillStyle='#d4a84b'; g.fill();
+  wscRoundRect(g,102,106,108,108,12); g.strokeStyle='rgba(26,18,8,.5)'; g.lineWidth=3; g.stroke();
+  g.fillStyle='#1a1208'; g.textAlign='center'; g.textBaseline='middle'; g.font='bold 52px '+WSC_FONT;
+  g.fillText('WSC',156,162);
+  g.textAlign='left';
+  const title=t('setup.title').replace(/^[^\p{L}\p{N}]+/u,'');
+  g.fillStyle='#f6e2b0'; wscFit(g,title,720,46,'bold'); g.fillText(title,246,146);
+  g.fillStyle='#c9a24a'; g.font='bold 24px '+WSC_FONT;
+  g.fillText(isCJK()?'WARRING STATES CHESS · WSC':'战国争霸棋 · WSC',248,192);
+  g.strokeStyle='rgba(212,168,75,.5)'; g.lineWidth=2; g.beginPath(); g.moveTo(92,266); g.lineTo(W-92,266); g.stroke();
+
+  // 标题与信息
+  const winner=lastResultWinner;
+  const head=(winner? t('result.win',{k:kName(winner)}) : t('result.roundsEnd')).replace(/^[^\p{L}\p{N}]+/u,'');
+  g.textAlign='center'; g.fillStyle='#ffd76a';
+  wscFit(g,head,880,82,'bold'); g.fillText(head,W/2,352);
+  const dt=new Date();
+  const ds=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+  g.fillStyle='#e6cf9a'; g.font='normal 28px '+WSC_FONT;
+  g.fillText(t('hud.round')+' '+currentRound+' / '+(totalRounds>0?totalRounds:'∞')+'  ·  '+ds,W/2,418);
+
+  // 前四名
+  const sc=KINGDOMS.map(k=>({id:k.id,color:k.color,pal:getPalCount(k.id),pts:getScore(k.id),elim:eliminated.has(k.id)}));
+  sc.sort((a,b)=>(a.elim?1:0)-(b.elim?1:0)||b.pal-a.pal||b.pts-a.pts);
+  let y=470;
+  sc.slice(0,4).forEach((s,i)=>{
+    wscRoundRect(g,92,y,W-184,104,16);
+    g.fillStyle=i===0?'rgba(212,168,75,.16)':'rgba(255,255,255,.055)'; g.fill();
+    g.strokeStyle=i===0?'rgba(212,168,75,.75)':'rgba(212,168,75,.22)'; g.lineWidth=2; g.stroke();
+    wscRoundRect(g,92,y,10,104,5); g.fillStyle=s.color; g.fill();
+    g.textAlign='left'; g.textBaseline='middle';
+    g.fillStyle='#d4a84b'; g.font='bold 44px '+WSC_FONT; g.fillText(String(i+1),128,y+53);
+    g.fillStyle=s.color; g.beginPath(); g.arc(198,y+52,14,0,Math.PI*2); g.fill();
+    g.strokeStyle='rgba(255,255,255,.6)'; g.lineWidth=2; g.stroke();
+    g.fillStyle='#f6e2b0'; g.font='bold 42px '+WSC_FONT; g.fillText(kName(s.id),230,y+54);
+    g.textAlign='right'; g.fillStyle='#e6cf9a'; g.font='normal 30px '+WSC_FONT;
+    g.fillText(t('result.palaces')+' '+s.pal+'   '+t('result.army')+' '+s.pts,W-118,y+54);
+    y+=116;
+  });
+
+  // 邀请码面板
+  const py=y+14, ph=H-70-84-py;
+  wscRoundRect(g,92,py,W-184,ph,22); g.fillStyle='rgba(212,168,75,.10)'; g.fill();
+  g.strokeStyle='rgba(212,168,75,.75)'; g.lineWidth=2.5; g.stroke();
+  g.textAlign='center'; g.fillStyle='#c9a24a'; wscFit(g,t('share.posterInviteLabel'),760,26,'bold');
+  g.fillText(t('share.posterInviteLabel'),W/2,py+48);
+  g.fillStyle='#fff3d0'; wscFit(g,WSC.code,760,84,'bold'); g.fillText(WSC.code,W/2,py+128);
+  g.fillStyle='#e6cf9a'; g.font='normal 26px '+WSC_FONT;
+  wscWrapDraw(g,wscShareLink(),W/2,py+190,W-260,34);
+  g.fillStyle='#ffd76a'; wscFit(g,t('share.posterTag'),760,28,'bold');
+  g.fillText(t('share.posterTag'),W/2,py+ph-42);
+
+  // 页脚
+  g.textAlign='center'; g.fillStyle='#b08d4f'; wscFit(g,t('share.posterFooter'),860,24,'normal');
+  g.fillText(t('share.posterFooter'),W/2,H-78);
+  return cv.toDataURL('image/jpeg', 0.92);
+}
+function sharePosterImage(){
+  const ov=document.getElementById('result-overlay');
+  if(!lastResultWinner && (!ov || ov.style.display!=='flex')){ zgToast(t('share.tipNoGame')); return; }
+  let dataUrl='';
+  try{ dataUrl=buildPoster(); }catch(e){ zgToast(t('share.tipNoGame')); return; }
+  const m=wscText();
+  WSC.shares++; wscSave(WSC); refreshShareUI();
+  if(wscNativeShare({kind:'poster', title:m.title, text:m.text, image:dataUrl.split(',')[1]})) return;
+  try{
+    const arr=dataUrl.split(','), bin=atob(arr[1]), bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    const file=new File([bytes],'wsc-result-poster.jpg',{type:'image/jpeg'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file], text:m.text, title:m.title}).catch(()=>{ openPoster(dataUrl); });
+      return;
+    }
+  }catch(e){}
+  openPoster(dataUrl);
+  zgToast(t('share.posterHint'));
+}
+
+/* ---------- 初始化 ---------- */
+WSC=wscLoad();
+(function initWSCShare(){
+  Object.assign(I18N.zh||{}, WSC_UI.zh);
+  Object.assign(I18N.en||{}, WSC_UI.en);
+  let qs=null;
+  try{ qs=new URLSearchParams(location.search); }catch(e){}
+  const qlang=(qs&&qs.get('lang')||'').trim();
+  if(qlang && I18N[qlang] && qlang!==currentLang){
+    try{ setLanguage(qlang,true); }catch(e){}
+  }
+  // 重新翻译静态 DOM（确保分享新词条生效）
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML=t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{ el.title=t(el.dataset.i18nTitle); });
+  // 处理分享链接带来的 ref 参数
+  const inRef=((qs&&qs.get('ref'))||'').trim().toUpperCase();
+  if(inRef){
+    if(inRef===WSC.code){
+      window.__wscRefInfo={res:'Self', code:inRef};
+    }else{
+      const r=redeemCodeSilent(inRef);
+      window.__wscRefInfo={res:r, code:inRef};
+      if(r==='Ok'){ WSC.skin=true; wscSave(WSC); }
+    }
+  }
+  refreshShareUI();
+  try{ drawBoard(); }catch(e){}
+})();
+
 </script>
 </body>
 </html>
