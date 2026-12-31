@@ -227,6 +227,18 @@ button{font-family:inherit;touch-action:manipulation}
 .result-badge.human{background:#dcfce7;color:#166534}
 .result-badge.ai{background:#f0f0f0;color:#666}
 #result-overlay .dialog{max-width:520px}
+/* ================= 多语言选择器 ================= */
+.lang-picker{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 10px}
+.lang-picker label{font-size:12px;color:#8b6914;margin:0;font-weight:bold;white-space:nowrap}
+.lang-select{
+  max-width:220px;padding:7px 8px;font-size:13px;border:1.5px solid #d4a84b;
+  border-radius:8px;background:#fff;color:#5c3d0e;font-family:inherit;
+}
+.side-panel .lang-picker{margin:4px 0 8px}
+.side-panel .lang-select{width:100%;max-width:none;font-size:12px}
+body.lang-latin{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+body.lang-rtl .dialog,body.lang-rtl .rules-body,body.lang-rtl .hint{text-align:right}
+body.lang-rtl .form-cell,body.lang-rtl .lang-picker{direction:rtl}
 </style>
 </head>
 <body>
@@ -234,43 +246,44 @@ button{font-family:inherit;touch-action:manipulation}
 <!-- ================= 开局设置（总入口） ================= -->
 <div class="overlay" id="setup-overlay">
   <div class="dialog">
-    <h3>🏯 战国争霸棋</h3>
-    <label>快速对局模式（手机推荐「单人挑战」）</label>
+    <div class="lang-picker"><label data-i18n="lang.label">🌐 语言</label><select class="lang-select" id="lang-select-setup"></select></div>
+    <h3 data-i18n="setup.title">🏯 战国争霸棋</h3>
+    <label data-i18n="setup.modeLabel">快速对局模式（手机推荐「单人挑战」）</label>
     <div class="preset-row" id="preset-row">
-      <button class="preset-btn active" data-preset="solo">单人挑战<small>1 真人 + 7 AI</small></button>
-      <button class="preset-btn" data-preset="duo">双人对战<small>2 真人 + 6 AI</small></button>
-      <button class="preset-btn" data-preset="four">四人同屏<small>4 真人 + 4 AI</small></button>
-      <button class="preset-btn" data-preset="all">八国同屏<small>8 真人轮流</small></button>
+      <button class="preset-btn active" data-preset="solo"><span data-i18n="setup.presetSolo">单人挑战</span><small data-i18n="setup.presetSoloSub">1 真人 + 7 AI</small></button>
+      <button class="preset-btn" data-preset="duo"><span data-i18n="setup.presetDuo">双人对战</span><small data-i18n="setup.presetDuoSub">2 真人 + 6 AI</small></button>
+      <button class="preset-btn" data-preset="four"><span data-i18n="setup.presetFour">四人同屏</span><small data-i18n="setup.presetFourSub">4 真人 + 4 AI</small></button>
+      <button class="preset-btn" data-preset="all"><span data-i18n="setup.presetAll">八国同屏</span><small data-i18n="setup.presetAllSub">8 真人轮流</small></button>
     </div>
-    <label>各方控制方式（点击卡片切换 🎮真人 / 🤖AI）</label>
+    <label data-i18n="setup.controlLabel">各方控制方式（点击卡片切换 🎮真人 / 🤖AI）</label>
     <div id="player-select"></div>
-    <div style="font-size:11px;color:#8b6914;margin-top:5px;">🟢 绿色 = 真人操作 ｜ ⚪ 灰色 = AI 托管</div>
+    <div style="font-size:11px;color:#8b6914;margin-top:5px;" data-i18n="setup.colorLegend">🟢 绿色 = 真人操作 ｜ ⚪ 灰色 = AI 托管</div>
     <div class="form-grid">
-      <div class="form-cell"><span>AI 难度</span>
+      <div class="form-cell"><span data-i18n="setup.aiDifficulty">AI 难度</span>
         <select id="difficulty-select">
-          <option value="1">初级</option>
-          <option value="2" selected>中级</option>
-          <option value="3">高级</option>
+          <option value="1" data-i18n="setup.diff1">初级</option>
+          <option value="2" selected data-i18n="setup.diff2">中级</option>
+          <option value="3" data-i18n="setup.diff3">高级</option>
         </select>
       </div>
-      <div class="form-cell"><span>单步限时(秒)</span>
+      <div class="form-cell"><span data-i18n="setup.moveTime">单步限时(秒)</span>
         <input type="number" id="movetime-input" value="20" min="1" max="1000">
       </div>
-      <div class="form-cell"><span>总回合数</span>
+      <div class="form-cell"><span data-i18n="setup.totalRounds">总回合数</span>
         <input type="number" id="round-input" value="30" min="1" max="1000">
       </div>
     </div>
-    <button class="btn btn-primary btn-block" onclick="startGame()">⚔️ 开始游戏</button>
-    <button class="btn btn-block" onclick="showRules()">📜 规则说明</button>
+    <button class="btn btn-primary btn-block" onclick="startGame()" data-i18n="setup.start">⚔️ 开始游戏</button>
+    <button class="btn btn-block" onclick="showRules()" data-i18n="setup.rules">📜 规则说明</button>
   </div>
 </div>
 
 <!-- ================= 游戏主界面 ================= -->
 <div id="game-shell" style="display:none;">
   <header class="hud">
-    <div class="hud-turn" id="current-turn">等待开始...</div>
+    <div class="hud-turn" id="current-turn" data-i18n="hud.waiting">等待开始...</div>
     <div class="hud-right">
-      <div class="hud-meta">回合<b><span id="round-num">0</span>/<span id="total-rounds">30</span></b></div>
+      <div class="hud-meta"><span data-i18n="hud.round">回合</span><b><span id="round-num">0</span>/<span id="total-rounds">30</span></b></div>
       <div id="timer-display">--:--</div>
     </div>
   </header>
@@ -278,14 +291,15 @@ button{font-family:inherit;touch-action:manipulation}
   <div class="main-area">
     <!-- 大屏左栏 -->
     <aside class="side-panel" id="panel-left">
-      <h3>🏯 战况</h3>
-      <div class="turn-banner" id="turn-desktop">等待开始...</div>
+      <div class="lang-picker"><label data-i18n="lang.label">🌐 语言</label><select class="lang-select" id="lang-select-side"></select></div>
+      <h3 data-i18n="side.status">🏯 战况</h3>
+      <div class="turn-banner" id="turn-desktop" data-i18n="hud.waiting">等待开始...</div>
       <div style="text-align:center;font-size:12px;color:#8b6914;margin-bottom:8px;">
-        回合 <span id="round-num-d">0</span> / <span id="total-rounds-d">30</span>
+        <span data-i18n="hud.round">回合</span> <span id="round-num-d">0</span> / <span id="total-rounds-d">30</span>
         <div class="progress-bar"><i id="round-progress-d" style="width:0%"></i></div>
       </div>
       <div id="kingdoms-list-left"></div>
-      <div style="font-size:11px;color:#8b6914;margin-top:10px;text-align:center;">步时 <span id="timer-desktop">--:--</span></div>
+      <div style="font-size:11px;color:#8b6914;margin-top:10px;text-align:center;"><span data-i18n="side.moveTime">步时</span> <span id="timer-desktop">--:--</span></div>
     </aside>
 
     <div class="center-area">
@@ -293,13 +307,13 @@ button{font-family:inherit;touch-action:manipulation}
       <div class="tab-page" id="page-board">
         <div class="view-bar">
           <div class="seg" id="view-seg">
-            <button class="seg-btn active" data-view="full">全盘总览</button>
-            <button class="seg-btn" data-view="part">分区域</button>
+            <button class="seg-btn active" data-view="full" data-i18n="view.full">全盘总览</button>
+            <button class="seg-btn" data-view="part" data-i18n="view.part">分区域</button>
           </div>
           <div class="view-actions">
-            <button class="mini-btn" onclick="zoomBy(1.35)" title="放大">＋</button>
-            <button class="mini-btn" onclick="zoomBy(1/1.35)" title="缩小">－</button>
-            <button class="mini-btn" onclick="resetCamera()" title="复位">⟲</button>
+            <button class="mini-btn" onclick="zoomBy(1.35)" data-i18n-title="view.zoomIn" title="放大">＋</button>
+            <button class="mini-btn" onclick="zoomBy(1/1.35)" data-i18n-title="view.zoomOut" title="缩小">－</button>
+            <button class="mini-btn" onclick="resetCamera()" data-i18n-title="view.reset" title="复位">⟲</button>
           </div>
         </div>
         <div class="region-bar" id="region-bar"></div>
@@ -309,49 +323,42 @@ button{font-family:inherit;touch-action:manipulation}
 
       <!-- 分界面 2：战况与势力 -->
       <div class="tab-page" id="page-status" style="display:none;">
-        <div class="sub-title">📊 战况总览 <small>点势力卡可跳转棋盘视角</small></div>
-        <div class="turn-banner" id="turn-mobile">等待开始...</div>
-        <div class="round-line">
-          第 <b id="round-num-m">0</b> / <span id="total-rounds-m">30</span> 回合 · 步时剩余 <b id="timer-mobile">--:--</b>
-          <div class="progress-bar"><i id="round-progress-m" style="width:0%"></i></div>
-        </div>
+        <div class="sub-title"><span data-i18n="status.title">📊 战况总览</span> <small data-i18n="status.tapHint">点势力卡可跳转棋盘视角</small></div>
+        <div class="turn-banner" id="turn-mobile" data-i18n="hud.waiting">等待开始...</div>
+        <div class="round-line" id="round-line-m"></div>
+        <div class="progress-bar"><i id="round-progress-m" style="width:0%"></i></div>
         <div class="kingdoms-grid" id="kingdoms-mobile"></div>
-        <div class="hint">💡 王城数优先，同王城数比兵力分（兵1士1炮2马2相3车4）。吃掉敌方「王」即占领其王城并灭国。</div>
+        <div class="hint" data-i18n="status.hint">💡 王城数优先，同王城数比兵力分（兵1士1炮2马2相3车4）。吃掉敌方「王」即占领其王城并灭国。</div>
       </div>
 
       <!-- 分界面 3：日志 -->
       <div class="tab-page" id="page-log" style="display:none;">
-        <div class="sub-title">📜 行棋日志 <small>最新在上</small></div>
+        <div class="sub-title"><span data-i18n="log.title">📜 行棋日志</span> <small data-i18n="log.latest">最新在上</small></div>
         <div class="card" id="log-area"></div>
       </div>
 
       <!-- 分界面 4：更多操作 -->
       <div class="tab-page" id="page-more" style="display:none;">
-        <div class="sub-title">⚙️ 对局操作</div>
+        <div class="lang-picker"><label data-i18n="lang.label">🌐 语言</label><select class="lang-select" id="lang-select-more"></select></div>
+        <div class="sub-title" data-i18n="more.title">⚙️ 对局操作</div>
         <div class="more-grid">
-          <button class="btn" id="btn-undo-m" onclick="undoMove()">↩️ 悔棋</button>
-          <button class="btn" id="btn-music-m" onclick="toggleMusic()">🔊 音效开</button>
-          <button class="btn" onclick="showRules()">📜 规则说明</button>
-          <button class="btn btn-primary" onclick="newGame()">🔄 新游戏</button>
+          <button class="btn" id="btn-undo-m" onclick="undoMove()" data-i18n="more.undo">↩️ 悔棋</button>
+          <button class="btn" id="btn-music-m" onclick="toggleMusic()" data-i18n="more.soundOn">🔊 音效开</button>
+          <button class="btn" onclick="showRules()" data-i18n="more.rules">📜 规则说明</button>
+          <button class="btn btn-primary" onclick="newGame()" data-i18n="more.newGame">🔄 新游戏</button>
         </div>
-        <div class="hint">
-          <b>手机操作提示：</b><br>
-          · 双指捏合可缩放棋盘，单指拖动可平移。<br>
-          · 「全盘总览」看全局，「分区域」放大到某个国家附近再点棋子，落子更精准。<br>
-          · 点下方「战况」里的任意势力卡，可直接把棋盘视角切到该国。<br>
-          · 先点自己的棋子（绿色高亮为可走位置），再点目标格即可走子。
-        </div>
+        <div class="hint"><div data-i18n="more.hintTitle"><b>手机操作提示：</b></div><div data-i18n="more.hintBody">· 双指捏合可缩放棋盘，单指拖动可平移。<br>· 「全盘总览」看全局，「分区域」放大到某个国家附近再点棋子，落子更精准。<br>· 点下方「战况」里的任意势力卡，可直接把棋盘视角切到该国。<br>· 先点自己的棋子（绿色高亮为可走位置），再点目标格即可走子。</div></div>
       </div>
     </div>
 
     <!-- 大屏右栏 -->
     <aside class="side-panel" id="panel-right">
-      <h3>⚔️ 势力</h3>
+      <h3 data-i18n="side.factions">⚔️ 势力</h3>
       <div id="kingdoms-list-right"></div>
       <div class="btn-row">
-        <button class="btn" id="btn-undo" onclick="undoMove()">悔棋</button>
-        <button class="btn btn-primary" onclick="newGame()">新游戏</button>
-        <button class="btn" onclick="showTab('log')">日志</button>
+        <button class="btn" id="btn-undo" onclick="undoMove()" data-i18n="side.undo">悔棋</button>
+        <button class="btn btn-primary" onclick="newGame()" data-i18n="side.newGame">新游戏</button>
+        <button class="btn" onclick="showTab('log')" data-i18n="side.log">日志</button>
         <button class="btn" id="btn-music" onclick="toggleMusic()">🔊</button>
         <button class="btn" onclick="showRules()">📜</button>
       </div>
@@ -360,43 +367,675 @@ button{font-family:inherit;touch-action:manipulation}
   </div>
 
   <nav class="tabbar" id="tabbar">
-    <button class="tab active" data-tab="board"><span class="ico">🗺️</span>棋盘</button>
-    <button class="tab" data-tab="status"><span class="ico">📊</span>战况</button>
-    <button class="tab" data-tab="log"><span class="ico">📜</span>日志</button>
-    <button class="tab" data-tab="more"><span class="ico">⚙️</span>更多</button>
+    <button class="tab active" data-tab="board"><span class="ico">🗺️</span><span data-i18n="tab.board">棋盘</span></button>
+    <button class="tab" data-tab="status"><span class="ico">📊</span><span data-i18n="tab.status">战况</span></button>
+    <button class="tab" data-tab="log"><span class="ico">📜</span><span data-i18n="tab.log">日志</span></button>
+    <button class="tab" data-tab="more"><span class="ico">⚙️</span><span data-i18n="tab.more">更多</span></button>
   </nav>
 </div>
 
-<div class="ai-thinking" id="ai-thinking">🤖 AI 思考中...</div>
+<div class="ai-thinking" id="ai-thinking" data-i18n="ai.thinking">🤖 AI 思考中...</div>
 
 <div class="overlay" id="rules-overlay" style="display:none;" onclick="this.style.display='none'">
   <div class="dialog" style="text-align:left;max-width:560px;" onclick="event.stopPropagation()">
-    <h3 style="text-align:center;">📜 游戏规则</h3>
+    <h3 style="text-align:center;" data-i18n="rules.title">📜 游戏规则</h3>
     <div class="rules-body">
-      <b>一、对局规则</b><br>
-      每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。<br><br>
-      <b>二、胜利条件</b><br>
-      1. 对比王城占有数，王城占有数多者获胜。如王城数相同，则对比所剩兵力，兵力记分：兵1分、士1分、炮2分、马2分、相3分、车4分（每方原始分为15分）。<br>
-      2. 在局时内若有一方完成一统，则提前宣告游戏结束，依照被灭国顺序前后，依次对玩家进行排名，最先被灭国为最后一名，反之相反。<br>
-      3. 棋子若被吃，应置于复活区且应翻面，待一回合后方可再翻面复活。<br><br>
-      <b>三、棋子走法</b><br>
-      车：直线任意格，不可越子。马：走"日"字，不蹩脚。炮：直线翻山吃子，走子时不可越子。相：走"田"字（斜走两格）。士：斜走一格。兵：向前左右走一格，不可后退。王：横直斜走一格。<br><br>
-      <b>四、回合顺序</b><br>
-      秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。
+      <b data-i18n="rules.head1">一、对局规则</b><br>
+      <span data-i18n="rules.p1">每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。</span><br><br>
+      <b data-i18n="rules.head2">二、胜利条件</b><br>
+      <span data-i18n="rules.v1">1. 对比王城占有数，王城占有数多者获胜。如王城数相同，则对比所剩兵力，兵力记分：兵1分、士1分、炮2分、马2分、相3分、车4分（每方原始分为15分）。</span><br>
+      <span data-i18n="rules.v2">2. 在局时内若有一方完成一统，则提前宣告游戏结束，依照被灭国顺序前后，依次对玩家进行排名，最先被灭国为最后一名，反之相反。</span><br>
+      <span data-i18n="rules.v3">3. 棋子若被吃，应置于复活区且应翻面，待一回合后方可再翻面复活。</span><br><br>
+      <b data-i18n="rules.head3">三、棋子走法</b><br>
+      <span data-i18n="rules.pieces">车：直线任意格，不可越子。马：走"日"字，不蹩脚。炮：直线翻山吃子，走子时不可越子。相：走"田"字（斜走两格）。士：斜走一格。兵：向前左右走一格，不可后退。王：横直斜走一格。</span><br><br>
+      <b data-i18n="rules.head4">四、回合顺序</b><br>
+      <span data-i18n="rules.order">秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。</span>
     </div>
-    <button class="btn btn-primary btn-block" onclick="document.getElementById('rules-overlay').style.display='none'">关闭</button>
+    <button class="btn btn-primary btn-block" onclick="document.getElementById('rules-overlay').style.display='none'" data-i18n="rules.close">关闭</button>
   </div>
 </div>
 
 <div class="overlay" id="result-overlay" style="display:none;">
   <div class="dialog">
-    <h3 id="result-title">🏆 游戏结束</h3>
+    <h3 id="result-title" data-i18n="result.title">🏆 游戏结束</h3>
     <div id="result-body"></div>
-    <button class="btn btn-primary btn-block" onclick="newGame()">🔄 再来一局</button>
+    <button class="btn btn-primary btn-block" onclick="newGame()" data-i18n="result.playAgain">🔄 再来一局</button>
   </div>
 </div>
 
 <script>
+// ==================== 多语言支持 (i18n) ====================
+// 中文 / English 全量覆盖；其余世界主要语种提供核心界面翻译，未覆盖词条自动回退英文
+const LANGS = [
+  {code:'auto',  name:'🌐 跟随系统 / System'},
+  {code:'zh',    name:'简体中文'},
+  {code:'en',    name:'English'},
+  {code:'zh-TW', name:'繁體中文'},
+  {code:'ja',    name:'日本語'},
+  {code:'ko',    name:'한국어'},
+  {code:'fr',    name:'Français'},
+  {code:'de',    name:'Deutsch'},
+  {code:'es',    name:'Español'},
+  {code:'pt',    name:'Português'},
+  {code:'it',    name:'Italiano'},
+  {code:'ru',    name:'Русский'},
+  {code:'ar',    name:'العربية'},
+  {code:'hi',    name:'हिन्दी'},
+  {code:'th',    name:'ไทย'},
+  {code:'vi',    name:'Tiếng Việt'},
+  {code:'id',    name:'Bahasa Indonesia'},
+  {code:'tr',    name:'Türkçe'},
+  {code:'nl',    name:'Nederlands'},
+  {code:'pl',    name:'Polski'},
+  {code:'sv',    name:'Svenska'},
+  {code:'uk',    name:'Українська'},
+  {code:'he',    name:'עברית'},
+  {code:'el',    name:'Ελληνικά'},
+  {code:'cs',    name:'Čeština'},
+  {code:'ro',    name:'Română'},
+  {code:'hu',    name:'Magyar'},
+  {code:'fi',    name:'Suomi'},
+  {code:'da',    name:'Dansk'},
+  {code:'no',    name:'Norsk'},
+  {code:'ms',    name:'Bahasa Melayu'},
+  {code:'bn',    name:'বাংলা'},
+  {code:'fa',    name:'فارسی'},
+  {code:'sw',    name:'Kiswahili'}
+];
+const FULL_LANGS = new Set(['zh','en']);
+const RTL_LANGS = new Set(['ar','he','fa']);
+const CJK_LANGS = new Set(['zh','zh-TW','ja','ko']);
+
+const CORE = {
+  zh: {
+    'lang.label':'🌐 语言', 'lang.hint':'完整翻译',
+    'setup.title':'🏯 战国争霸棋', 'setup.modeLabel':'快速对局模式（手机推荐「单人挑战」）',
+    'setup.presetSolo':'单人挑战', 'setup.presetSoloSub':'1 真人 + 7 AI',
+    'setup.presetDuo':'双人对战', 'setup.presetDuoSub':'2 真人 + 6 AI',
+    'setup.presetFour':'四人同屏', 'setup.presetFourSub':'4 真人 + 4 AI',
+    'setup.presetAll':'八国同屏', 'setup.presetAllSub':'8 真人轮流',
+    'setup.controlLabel':'各方控制方式（点击卡片切换 🎮真人 / 🤖AI）',
+    'setup.colorLegend':'🟢 绿色 = 真人操作 ｜ ⚪ 灰色 = AI 托管',
+    'setup.aiDifficulty':'AI 难度', 'setup.diff1':'初级', 'setup.diff2':'中级', 'setup.diff3':'高级',
+    'setup.moveTime':'单步限时(秒)', 'setup.totalRounds':'总回合数',
+    'setup.start':'⚔️ 开始游戏', 'setup.rules':'📜 规则说明',
+    'hud.waiting':'等待开始...', 'hud.round':'回合',
+    'turn.human':'{who} {k} 行棋', 'turn.ai':'{who} {k} 行棋', 'turn.over':'🏁 游戏结束',
+    'view.full':'全盘总览', 'view.part':'分区域', 'view.zoomIn':'放大', 'view.zoomOut':'缩小', 'view.reset':'复位', 'view.regionSuffix':'区',
+    'status.title':'📊 战况总览', 'status.tapHint':'点势力卡可跳转棋盘视角',
+    'status.roundLine':'第 {r} / {t} 回合 · 步时剩余 {s}',
+    'status.hint':'💡 王城数优先，同王城数比兵力分（兵1士1炮2马2相3车4）。吃掉敌方「王」即占领其王城并灭国。',
+    'log.title':'📜 行棋日志', 'log.latest':'最新在上',
+    'more.title':'⚙️ 对局操作', 'more.undo':'↩️ 悔棋', 'more.soundOn':'🔊 音效开', 'more.soundOff':'🔇 音效关',
+    'more.rules':'📜 规则说明', 'more.newGame':'🔄 新游戏',
+    'side.status':'🏯 战况', 'side.factions':'⚔️ 势力', 'side.moveTime':'步时',
+    'side.undo':'悔棋', 'side.newGame':'新游戏', 'side.log':'日志',
+    'tab.board':'棋盘', 'tab.status':'战况', 'tab.log':'日志', 'tab.more':'更多',
+    'ai.thinking':'🤖 AI 思考中...',
+    'rules.title':'📜 游戏规则', 'rules.close':'关闭',
+    'result.title':'🏆 游戏结束', 'result.roundsEnd':'⏱ 回合结束', 'result.playAgain':'🔄 再来一局',
+    'result.win':'🏆 {k} 统一八国！',
+    'result.rank':'排名', 'result.kingdom':'势力', 'result.palaces':'王城', 'result.army':'兵力',
+    'result.alive':'存活', 'result.status':'状态', 'result.control':'控制',
+    'card.pts':'{n}分', 'card.palaces':'王城:{n}', 'card.eliminated':'已灭', 'card.alive':'存活',
+    'card.human':'🎮 真人', 'card.ai':'🤖 AI',
+    'fmt.seconds':'{n}秒',
+    'sel.hint':'点己方棋子选中，再点绿色位置落子',
+    'sel.selected':'选中：{k} {p} ({pos}) · 绿色为可走位置',
+    'log.welcome':'欢迎！先选对局模式，再点「开始游戏」。',
+    'log.undo':'悔棋：恢复到上一步',
+    'more.hintTitle':'<b>手机操作提示：</b><br>',
+    'more.hintBody':'· 双指捏合可缩放棋盘，单指拖动可平移。<br>· 「全盘总览」看全局，「分区域」放大到某个国家附近再点棋子，落子更精准。<br>· 点下方「战况」里的任意势力卡，可直接把棋盘视角切到该国。<br>· 先点自己的棋子（绿色高亮为可走位置），再点目标格即可走子。',
+    'revive.zone':'复活区', 'revive.to':'归', 'revive.orig':'原',
+    'rules.head1':'一、对局规则', 'rules.p1':'每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。',
+    'rules.head2':'二、胜利条件',
+    'rules.v1':'1. 对比王城占有数，王城占有数多者获胜。如王城数相同，则对比所剩兵力，兵力记分：兵1分、士1分、炮2分、马2分、相3分、车4分（每方原始分为15分）。',
+    'rules.v2':'2. 在局时内若有一方完成一统，则提前宣告游戏结束，依照被灭国顺序前后，依次对玩家进行排名，最先被灭国为最后一名，反之相反。',
+    'rules.v3':'3. 棋子若被吃，应置于复活区且应翻面，待一回合后方可再翻面复活。',
+    'rules.head3':'三、棋子走法',
+    'rules.pieces':'车：直线任意格，不可越子。马：走"日"字，不蹩脚。炮：直线翻山吃子，走子时不可越子。相：走"田"字（斜走两格）。士：斜走一格。兵：向前左右走一格，不可后退。王：横直斜走一格。',
+    'rules.head4':'四、回合顺序', 'rules.order':'秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。',
+    'alert.rounds':'总回合数请输入 1-1000 之间的整数！',
+    'alert.moveTime':'步时请输入 1-1000 之间的整数（秒）！',
+    'alert.noHuman':'请至少选择一个真人操作势力！',
+    'log.start':'游戏开始！真人势力：{humans}，步时{time}秒，回合{rounds}，AI 难度{diff}。',
+    'log.eliminated':'{k} 被消灭！全部棋子移出棋盘。',
+    'log.unify':'🏆 {k} 统一八国，获得最终胜利！',
+    'log.roundsEnd':'回合结束，游戏终止！',
+    'log.revive':'{k} 的{p} 在复活区复活（本步免疫）',
+    'log.kingCapture':'{a} 的{pa} 吃掉了 {b} 的王，{b} 王城归{a}所有！',
+    'log.capture':'{a} 的{pa} 吃掉了{b}的{pb}，{pb}归{a}所有（原{orig}），置于复活区等待一轮',
+    'log.timeout':'{k} 超时！跳过回合。',
+    'log.noMoves':'{k} 无子可走，跳过回合。',
+    'difficulty.label':'{d}'
+  },
+  en: {
+    'lang.label':'🌐 Language', 'lang.hint':'Full translation',
+    'setup.title':'🏯 Warring States Chess', 'setup.modeLabel':'Quick match mode (Solo recommended on phone)',
+    'setup.presetSolo':'Solo Challenge', 'setup.presetSoloSub':'1 Human + 7 AI',
+    'setup.presetDuo':'Two Players', 'setup.presetDuoSub':'2 Human + 6 AI',
+    'setup.presetFour':'Four Players', 'setup.presetFourSub':'4 Human + 4 AI',
+    'setup.presetAll':'Eight Players', 'setup.presetAllSub':'8 Human, hot-seat',
+    'setup.controlLabel':'Control each faction (tap card to switch 🎮 Human / 🤖 AI)',
+    'setup.colorLegend':'🟢 Green = Human ｜ ⚪ Grey = AI',
+    'setup.aiDifficulty':'AI Level', 'setup.diff1':'Easy', 'setup.diff2':'Medium', 'setup.diff3':'Hard',
+    'setup.moveTime':'Move timer (s)', 'setup.totalRounds':'Total rounds',
+    'setup.start':'⚔️ Start Game', 'setup.rules':'📜 Rules',
+    'hud.waiting':'Waiting to start...', 'hud.round':'Round',
+    'turn.human':'{who} {k} to move', 'turn.ai':'{who} {k} to move', 'turn.over':'🏁 Game Over',
+    'view.full':'Full Board', 'view.part':'Region', 'view.zoomIn':'Zoom in', 'view.zoomOut':'Zoom out', 'view.reset':'Reset', 'view.regionSuffix':'',
+    'status.title':'📊 Battle Status', 'status.tapHint':'Tap a faction card to jump to its region',
+    'status.roundLine':'Round {r} / {t} · Move time left {s}',
+    'status.hint':'💡 Palace count decides first; ties are broken by army score (Soldier 1, Advisor 1, Cannon 2, Horse 2, Elephant 3, Chariot 4). Capturing an enemy King seizes its palace and eliminates that faction.',
+    'log.title':'📜 Move Log', 'log.latest':'Newest first',
+    'more.title':'⚙️ Game Actions', 'more.undo':'↩️ Undo', 'more.soundOn':'🔊 Sound On', 'more.soundOff':'🔇 Sound Off',
+    'more.rules':'📜 Rules', 'more.newGame':'🔄 New Game',
+    'side.status':'🏯 Status', 'side.factions':'⚔️ Factions', 'side.moveTime':'Time',
+    'side.undo':'Undo', 'side.newGame':'New Game', 'side.log':'Log',
+    'tab.board':'Board', 'tab.status':'Status', 'tab.log':'Log', 'tab.more':'More',
+    'ai.thinking':'🤖 AI thinking...',
+    'rules.title':'📜 Game Rules', 'rules.close':'Close',
+    'result.title':'🏆 Game Over', 'result.roundsEnd':'⏱ Rounds Complete', 'result.playAgain':'🔄 Play Again',
+    'result.win':'🏆 {k} Unifies the Eight States!',
+    'result.rank':'Rank', 'result.kingdom':'Faction', 'result.palaces':'Palaces', 'result.army':'Army',
+    'result.alive':'Pieces', 'result.status':'Status', 'result.control':'Control',
+    'card.pts':'{n} pts', 'card.palaces':'Palaces: {n}', 'card.eliminated':'Eliminated', 'card.alive':'Alive',
+    'card.human':'🎮 Human', 'card.ai':'🤖 AI',
+    'fmt.seconds':'{n}s',
+    'sel.hint':'Tap one of your pieces, then tap a green cell to move',
+    'sel.selected':'Selected: {k} {p} ({pos}) · Green = legal moves',
+    'log.welcome':'Welcome! Choose a match mode, then tap "Start Game".',
+    'log.undo':'Undo: reverted to the previous move',
+    'more.hintTitle':'<b>Phone controls:</b><br>',
+    'more.hintBody':'· Pinch with two fingers to zoom, drag with one finger to pan.<br>· "Full Board" shows the whole map; "Region" zooms into a faction for more accurate taps.<br>· Tap any faction card in "Status" to jump the board view there.<br>· Tap your own piece (green highlights legal moves), then tap the target cell.',
+    'revive.zone':'REVIVE', 'revive.to':'→', 'revive.orig':'ex-',
+    'rules.head1':'1. Match Rules', 'rules.p1':'Each turn has a shared time allowance split among the players still in the game. Running out of time forfeits that turn. Matches can also be limited by total rounds and elapsed time (commonly 30, 45 or 60 minutes).',
+    'rules.head2':'2. Victory Conditions',
+    'rules.v1':'1. The faction holding the most palaces wins. Ties are broken by remaining army score: Soldier 1, Advisor 1, Cannon 2, Horse 2, Elephant 3, Chariot 4 (15 points each at start).',
+    'rules.v2':'2. If one faction unifies the board before time runs out, the game ends early. Rankings follow elimination order: earliest eliminated ranks last.',
+    'rules.v3':'3. A captured piece is placed face-down in a revival zone and can be revived after one full round.',
+    'rules.head3':'3. Piece Moves',
+    'rules.pieces':'Chariot: any distance orthogonally, cannot jump. Horse: L-shape, no leg-blocking. Cannon: jumps exactly one piece to capture, moves like a Chariot otherwise. Elephant: two squares diagonally. Advisor: one square diagonally. Soldier: one square forward, left or right, never backward. King: one square in any direction within its palace.',
+    'rules.head4':'4. Turn Order', 'rules.order':'Qin → Zhao → Zhou → Yan → Qi → Han → Wei → Chu, repeating.',
+    'alert.rounds':'Please enter a whole number between 1 and 1000 for total rounds!',
+    'alert.moveTime':'Please enter a whole number between 1 and 1000 seconds for the move timer!',
+    'alert.noHuman':'Please select at least one human-controlled faction!',
+    'log.start':'Game started! Human: {humans}, timer {time}s, rounds {rounds}, AI level {diff}.',
+    'log.eliminated':'{k} has been eliminated! All its pieces leave the board.',
+    'log.unify':'🏆 {k} unifies the eight states and wins!',
+    'log.roundsEnd':'Rounds complete, game over!',
+    'log.revive':'{k}\'s {p} revived from the revival zone (immune this turn)',
+    'log.kingCapture':'{a}\'s {pa} captured {b}\'s King; {b}\'s palace now belongs to {a}!',
+    'log.capture':'{a}\'s {pa} captured {b}\'s {pb}; {pb} joins {a} (formerly {orig}) and waits one round in the revival zone',
+    'log.timeout':'{k} ran out of time and forfeits the turn.',
+    'log.noMoves':'{k} has no legal moves and skips the turn.',
+    'difficulty.label':'{d}'
+  },
+  'zh-TW': {
+    'lang.label':'🌐 語言', 'setup.title':'🏯 戰國爭霸棋', 'setup.modeLabel':'快速對局模式（手機推薦「單人挑戰」）',
+    'setup.presetSolo':'單人挑戰', 'setup.presetSoloSub':'1 真人 + 7 AI',
+    'setup.presetDuo':'雙人對戰', 'setup.presetDuoSub':'2 真人 + 6 AI',
+    'setup.presetFour':'四人同螢', 'setup.presetFourSub':'4 真人 + 4 AI',
+    'setup.presetAll':'八國同螢', 'setup.presetAllSub':'8 真人輪流',
+    'setup.controlLabel':'各方控制方式（點擊卡片切換 🎮真人 / 🤖AI）',
+    'setup.colorLegend':'🟢 綠色 = 真人操作 ｜ ⚪ 灰色 = AI 託管',
+    'setup.aiDifficulty':'AI 難度', 'setup.diff1':'初級', 'setup.diff2':'中級', 'setup.diff3':'高級',
+    'setup.moveTime':'單步限時(秒)', 'setup.totalRounds':'總回合數',
+    'setup.start':'⚔️ 開始遊戲', 'setup.rules':'📜 規則說明',
+    'hud.waiting':'等待開始...', 'hud.round':'回合',
+    'view.full':'全盤總覽', 'view.part':'分區域', 'view.regionSuffix':'區',
+    'status.title':'📊 戰況總覽', 'status.tapHint':'點勢力卡可跳轉棋盤視角',
+    'status.roundLine':'第 {r} / {t} 回合 · 步時剩餘 {s}',
+    'log.title':'📜 行棋日誌', 'log.latest':'最新在上',
+    'more.title':'⚙️ 對局操作', 'more.undo':'↩️ 悔棋', 'more.soundOn':'🔊 音效開', 'more.soundOff':'🔇 音效關',
+    'more.rules':'📜 規則說明', 'more.newGame':'🔄 新遊戲',
+    'side.status':'🏯 戰況', 'side.factions':'⚔️ 勢力', 'side.moveTime':'步時',
+    'side.undo':'悔棋', 'side.newGame':'新遊戲', 'side.log':'日誌',
+    'tab.board':'棋盤', 'tab.status':'戰況', 'tab.log':'日誌', 'tab.more':'更多',
+    'ai.thinking':'🤖 AI 思考中...', 'rules.title':'📜 遊戲規則', 'rules.close':'關閉',
+    'result.title':'🏆 遊戲結束', 'result.roundsEnd':'⏱ 回合結束', 'result.playAgain':'🔄 再來一局',
+    'result.win':'🏆 {k} 統一八國！', 'result.rank':'排名', 'result.kingdom':'勢力',
+    'result.palaces':'王城', 'result.army':'兵力', 'result.alive':'存活', 'result.status':'狀態', 'result.control':'控制',
+    'card.pts':'{n}分', 'card.palaces':'王城:{n}', 'card.eliminated':'已滅', 'card.alive':'存活',
+    'card.human':'🎮 真人', 'card.ai':'🤖 AI', 'fmt.seconds':'{n}秒',
+    'sel.hint':'點己方棋子選中，再點綠色位置落子', 'revive.zone':'復活區'
+  },
+  ja: {
+    'lang.label':'🌐 言語', 'setup.title':'🏯 戦国争覇棋', 'setup.modeLabel':'対戦モード（スマホは「ソロ挑戦」推奨）',
+    'setup.presetSolo':'ソロ挑戦', 'setup.presetSoloSub':'1 人 + 7 AI',
+    'setup.presetDuo':'2 人対戦', 'setup.presetDuoSub':'2 人 + 6 AI',
+    'setup.presetFour':'4 人同席', 'setup.presetFourSub':'4 人 + 4 AI',
+    'setup.presetAll':'8 人同席', 'setup.presetAllSub':'8 人交代制',
+    'setup.controlLabel':'勢力ごとの操作者（タップで 🎮 人間 / 🤖 AI 切替）',
+    'setup.colorLegend':'🟢 緑 = 人間操作 ｜ ⚪ 灰 = AI 担当',
+    'setup.aiDifficulty':'AI 難易度', 'setup.diff1':'初級', 'setup.diff2':'中級', 'setup.diff3':'上級',
+    'setup.moveTime':'一手の制限(秒)', 'setup.totalRounds':'総ターン数',
+    'setup.start':'⚔️ ゲーム開始', 'setup.rules':'📜 ルール',
+    'hud.waiting':'開始待ち...', 'hud.round':'ターン',
+    'view.full':'盤面全体', 'view.part':'地域表示', 'view.regionSuffix':'圏',
+    'status.title':'📊 戦況', 'status.tapHint':'勢力カードをタップで盤面移動',
+    'status.roundLine':'第 {r} / {t} ターン · 残り {s}',
+    'log.title':'📜 棋譜', 'log.latest':'新しい順',
+    'more.title':'⚙️ 対局操作', 'more.undo':'↩️ 一手戻す', 'more.soundOn':'🔊 音声 ON', 'more.soundOff':'🔇 音声 OFF',
+    'more.rules':'📜 ルール', 'more.newGame':'🔄 新規対局',
+    'side.status':'🏯 戦況', 'side.factions':'⚔️ 勢力', 'side.moveTime':'残り時間',
+    'side.undo':'戻す', 'side.newGame':'新規', 'side.log':'棋譜',
+    'tab.board':'盤面', 'tab.status':'戦況', 'tab.log':'棋譜', 'tab.more':'その他',
+    'ai.thinking':'🤖 AI 思考中...', 'rules.title':'📜 ゲームルール', 'rules.close':'閉じる',
+    'result.title':'🏆 対局終了', 'result.roundsEnd':'⏱ ターン終了', 'result.playAgain':'🔄 もう一局',
+    'result.win':'🏆 {k} が八国を統一！', 'result.rank':'順位', 'result.kingdom':'勢力',
+    'result.palaces':'王城', 'result.army':'兵力', 'result.alive':'生存', 'result.status':'状態', 'result.control':'操作',
+    'card.pts':'{n}点', 'card.palaces':'王城:{n}', 'card.eliminated':'滅亡', 'card.alive':'生存',
+    'card.human':'🎮 人間', 'card.ai':'🤖 AI', 'fmt.seconds':'{n}秒',
+    'sel.hint':'自軍の駒を選び、緑のマスをタップして移動', 'revive.zone':'復活エリア'
+  },
+  ko: {
+    'lang.label':'🌐 언어', 'setup.title':'🏯 전국쟁패기', 'setup.modeLabel':'대전 모드 (모바일은 「솔로 도전」 권장)',
+    'setup.presetSolo':'솔로 도전', 'setup.presetSoloSub':'인간 1 + AI 7',
+    'setup.presetDuo':'2인 대전', 'setup.presetDuoSub':'인간 2 + AI 6',
+    'setup.presetFour':'4인 동석', 'setup.presetFourSub':'인간 4 + AI 4',
+    'setup.presetAll':'8인 동석', 'setup.presetAllSub':'인간 8 교대',
+    'setup.controlLabel':'세력별 조작자 (카드 탭 시 🎮 인간 / 🤖 AI 전환)',
+    'setup.colorLegend':'🟢 초록 = 인간 조작 ｜ ⚪ 회색 = AI 담당',
+    'setup.aiDifficulty':'AI 난이도', 'setup.diff1':'초급', 'setup.diff2':'중급', 'setup.diff3':'고급',
+    'setup.moveTime':'수 제한시간(초)', 'setup.totalRounds':'총 턴 수',
+    'setup.start':'⚔️ 게임 시작', 'setup.rules':'📜 규칙',
+    'hud.waiting':'시작 대기 중...', 'hud.round':'턴',
+    'view.full':'전체棋盘', 'view.part':'지역 보기', 'view.regionSuffix':'권',
+    'status.title':'📊 전황', 'status.tapHint':'세력 카드를 탭하면 해당 지역으로 이동',
+    'status.roundLine':'제 {r} / {t} 턴 · 남은 시간 {s}',
+    'log.title':'📜 기보', 'log.latest':'최신 순',
+    'more.title':'⚙️ 대국 조작', 'more.undo':'↩️ 되돌리기', 'more.soundOn':'🔊 소리 켜기', 'more.soundOff':'🔇 소리 끄기',
+    'more.rules':'📜 규칙', 'more.newGame':'🔄 새 게임',
+    'side.status':'🏯 전황', 'side.factions':'⚔️ 세력', 'side.moveTime':'제한시간',
+    'side.undo':'되돌리기', 'side.newGame':'새 게임', 'side.log':'기보',
+    'tab.board':'체스판', 'tab.status':'전황', 'tab.log':'기보', 'tab.more':'더보기',
+    'ai.thinking':'🤖 AI 생각 중...', 'rules.title':'📜 게임 규칙', 'rules.close':'닫기',
+    'result.title':'🏆 게임 종료', 'result.roundsEnd':'⏱ 턴 종료', 'result.playAgain':'🔄 다시 하기',
+    'result.win':'🏆 {k} 이(가) 팔국을 통일!', 'result.rank':'순위', 'result.kingdom':'세력',
+    'result.palaces':'왕성', 'result.army':'병력', 'result.alive':'생존', 'result.status':'상태', 'result.control':'조작',
+    'card.pts':'{n}점', 'card.palaces':'왕성:{n}', 'card.eliminated':'멸망', 'card.alive':'생존',
+    'card.human':'🎮 인간', 'card.ai':'🤖 AI', 'fmt.seconds':'{n}초',
+    'sel.hint':'내 기물을 선택하고 초록 칸을 탭해 이동', 'revive.zone':'부활 구역'
+  },
+  fr: {
+    'lang.label':'🌐 Langue', 'setup.title':'🏯 Échecs des Royaumes', 'setup.modeLabel':'Mode rapide (Solo recommandé sur mobile)',
+    'setup.presetSolo':'Défi Solo', 'setup.presetSoloSub':'1 Humain + 7 IA',
+    'setup.presetDuo':'Deux Joueurs', 'setup.presetDuoSub':'2 Humains + 6 IA',
+    'setup.presetFour':'Quatre Joueurs', 'setup.presetFourSub':'4 Humains + 4 IA',
+    'setup.presetAll':'Huit Joueurs', 'setup.presetAllSub':'8 Humains en tournée',
+    'setup.controlLabel':'Contrôle de chaque royaume (toucher pour 🎮 Humain / 🤖 IA)',
+    'setup.colorLegend':'🟢 Vert = Humain ｜ ⚪ Gris = IA',
+    'setup.aiDifficulty':'Niveau IA', 'setup.diff1':'Facile', 'setup.diff2':'Moyen', 'setup.diff3':'Difficile',
+    'setup.moveTime':'Temps par coup (s)', 'setup.totalRounds':'Tours totaux',
+    'setup.start':'⚔️ Démarrer', 'setup.rules':'📜 Règles',
+    'hud.waiting':'En attente...', 'hud.round':'Tour',
+    'view.full':'Plateau entier', 'view.part':'Région', 'view.regionSuffix':'',
+    'status.title':'📊 État de la partie', 'status.tapHint':'Touchez une carte pour zoomer sur la région',
+    'status.roundLine':'Tour {r} / {t} · Temps restant {s}',
+    'log.title':'📜 Journal des coups', 'log.latest':'Plus récent en haut',
+    'more.title':'⚙️ Actions', 'more.undo':'↩️ Annuler', 'more.soundOn':'🔊 Son activé', 'more.soundOff':'🔇 Son coupé',
+    'more.rules':'📜 Règles', 'more.newGame':'🔄 Nouvelle partie',
+    'side.status':'🏯 Statut', 'side.factions':'⚔️ Royaumes', 'side.moveTime':'Temps',
+    'side.undo':'Annuler', 'side.newGame':'Nouveau', 'side.log':'Journal',
+    'tab.board':'Plateau', 'tab.status':'Statut', 'tab.log':'Journal', 'tab.more':'Plus',
+    'ai.thinking':'🤖 L\'IA réfléchit...', 'rules.title':'📜 Règles du jeu', 'rules.close':'Fermer',
+    'result.title':'🏆 Partie terminée', 'result.roundsEnd':'⏱ Tours terminés', 'result.playAgain':'🔄 Rejouer',
+    'result.win':'🏆 {k} unifie les huit royaumes !', 'result.rank':'Rang', 'result.kingdom':'Royaume',
+    'result.palaces':'Palais', 'result.army':'Armée', 'result.alive':'Pièces', 'result.status':'État', 'result.control':'Contrôle',
+    'card.pts':'{n} pts', 'card.palaces':'Palais : {n}', 'card.eliminated':'Éliminé', 'card.alive':'En vie',
+    'card.human':'🎮 Humain', 'card.ai':'🤖 IA', 'fmt.seconds':'{n}s',
+    'sel.hint':'Touchez une pièce puis une case verte', 'revive.zone':'RÉSURRECTION'
+  },
+  de: {
+    'lang.label':'🌐 Sprache', 'setup.title':'🏯 Schach der Streitenden Reiche', 'setup.modeLabel':'Schnellmodus (Solo auf dem Handy empfohlen)',
+    'setup.presetSolo':'Solo-Herausforderung', 'setup.presetSoloSub':'1 Mensch + 7 KI',
+    'setup.presetDuo':'Zwei Spieler', 'setup.presetDuoSub':'2 Menschen + 6 KI',
+    'setup.presetFour':'Vier Spieler', 'setup.presetFourSub':'4 Menschen + 4 KI',
+    'setup.presetAll':'Acht Spieler', 'setup.presetAllSub':'8 Menschen reihum',
+    'setup.controlLabel':'Steuerung je Reich (tippen für 🎮 Mensch / 🤖 KI)',
+    'setup.colorLegend':'🟢 Grün = Mensch ｜ ⚪ Grau = KI',
+    'setup.aiDifficulty':'KI-Stufe', 'setup.diff1':'Leicht', 'setup.diff2':'Mittel', 'setup.diff3':'Schwer',
+    'setup.moveTime':'Zugzeit (Sek.)', 'setup.totalRounds':'Gesamtrunden',
+    'setup.start':'⚔️ Spiel starten', 'setup.rules':'📜 Regeln',
+    'hud.waiting':'Warten auf Start...', 'hud.round':'Runde',
+    'view.full':'Ganzes Brett', 'view.part':'Region', 'view.regionSuffix':'',
+    'status.title':'📊 Spielstand', 'status.tapHint':'Reichskarte antippen für Regionsansicht',
+    'status.roundLine':'Runde {r} / {t} · Restzeit {s}',
+    'log.title':'📜 Zugprotokoll', 'log.latest':'Neueste zuerst',
+    'more.title':'⚙️ Aktionen', 'more.undo':'↩️ Zurücknehmen', 'more.soundOn':'🔊 Ton an', 'more.soundOff':'🔇 Ton aus',
+    'more.rules':'📜 Regeln', 'more.newGame':'🔄 Neues Spiel',
+    'side.status':'🏯 Status', 'side.factions':'⚔️ Reiche', 'side.moveTime':'Zeit',
+    'side.undo':'Zurück', 'side.newGame':'Neu', 'side.log':'Protokoll',
+    'tab.board':'Brett', 'tab.status':'Status', 'tab.log':'Log', 'tab.more':'Mehr',
+    'ai.thinking':'🤖 KI denkt nach...', 'rules.title':'📜 Spielregeln', 'rules.close':'Schließen',
+    'result.title':'🏆 Spielende', 'result.roundsEnd':'⏱ Rundenende', 'result.playAgain':'🔄 Nochmal',
+    'result.win':'🏆 {k} vereint die acht Reiche!', 'result.rank':'Platz', 'result.kingdom':'Reich',
+    'result.palaces':'Paläste', 'result.army':'Armee', 'result.alive':'Figuren', 'result.status':'Status', 'result.control':'Steuerung',
+    'card.pts':'{n} Pkt', 'card.palaces':'Paläste: {n}', 'card.eliminated':'Ausgeschieden', 'card.alive':'Aktiv',
+    'card.human':'🎮 Mensch', 'card.ai':'🤖 KI', 'fmt.seconds':'{n}s',
+    'sel.hint':'Eigene Figur, dann grünes Feld antippen', 'revive.zone':'WIEDERBELEBUNG'
+  },
+  es: {
+    'lang.label':'🌐 Idioma', 'setup.title':'🏯 Ajedrez de los Reinos', 'setup.modeLabel':'Modo rápido (Solo recomendado en móvil)',
+    'setup.presetSolo':'Desafío Individual', 'setup.presetSoloSub':'1 Humano + 7 IA',
+    'setup.presetDuo':'Dos Jugadores', 'setup.presetDuoSub':'2 Humanos + 6 IA',
+    'setup.presetFour':'Cuatro Jugadores', 'setup.presetFourSub':'4 Humanos + 4 IA',
+    'setup.presetAll':'Ocho Jugadores', 'setup.presetAllSub':'8 Humanos por turnos',
+    'setup.controlLabel':'Control por reino (toque para 🎮 Humano / 🤖 IA)',
+    'setup.colorLegend':'🟢 Verde = Humano ｜ ⚪ Gris = IA',
+    'setup.aiDifficulty':'Nivel de IA', 'setup.diff1':'Fácil', 'setup.diff2':'Medio', 'setup.diff3':'Difícil',
+    'setup.moveTime':'Tiempo por jugada (s)', 'setup.totalRounds':'Rondas totales',
+    'setup.start':'⚔️ Iniciar partida', 'setup.rules':'📜 Reglas',
+    'hud.waiting':'Esperando...', 'hud.round':'Ronda',
+    'view.full':'Tablero completo', 'view.part':'Región', 'view.regionSuffix':'',
+    'status.title':'📊 Estado de la partida', 'status.tapHint':'Toque una tarjeta para ver su región',
+    'status.roundLine':'Ronda {r} / {t} · Tiempo restante {s}',
+    'log.title':'📜 Registro de jugadas', 'log.latest':'Más reciente arriba',
+    'more.title':'⚙️ Acciones', 'more.undo':'↩️ Deshacer', 'more.soundOn':'🔊 Sonido ON', 'more.soundOff':'🔇 Sonido OFF',
+    'more.rules':'📜 Reglas', 'more.newGame':'🔄 Nueva partida',
+    'side.status':'🏯 Estado', 'side.factions':'⚔️ Reinos', 'side.moveTime':'Tiempo',
+    'side.undo':'Deshacer', 'side.newGame':'Nueva', 'side.log':'Registro',
+    'tab.board':'Tablero', 'tab.status':'Estado', 'tab.log':'Registro', 'tab.more':'Más',
+    'ai.thinking':'🤖 La IA piensa...', 'rules.title':'📜 Reglas del juego', 'rules.close':'Cerrar',
+    'result.title':'🏆 Fin de la partida', 'result.roundsEnd':'⏱ Rondas completadas', 'result.playAgain':'🔄 Jugar otra vez',
+    'result.win':'🏆 {k} unifica los ocho reinos', 'result.rank':'Puesto', 'result.kingdom':'Reino',
+    'result.palaces':'Palacios', 'result.army':'Ejército', 'result.alive':'Piezas', 'result.status':'Estado', 'result.control':'Control',
+    'card.pts':'{n} pts', 'card.palaces':'Palacios: {n}', 'card.eliminated':'Eliminado', 'card.alive':'Vivo',
+    'card.human':'🎮 Humano', 'card.ai':'🤖 IA', 'fmt.seconds':'{n}s',
+    'sel.hint':'Toque una pieza propia y luego una casilla verde', 'revive.zone':'REVIVIR'
+  },
+  pt: {
+    'lang.label':'🌐 Idioma', 'setup.title':'🏯 Xadrez dos Reinos', 'setup.modeLabel':'Modo rápido (Solo recomendado no celular)',
+    'setup.presetSolo':'Desafio Solo', 'setup.presetSoloSub':'1 Humano + 7 IA',
+    'setup.presetDuo':'Dois Jogadores', 'setup.presetDuoSub':'2 Humanos + 6 IA',
+    'setup.presetFour':'Quatro Jogadores', 'setup.presetFourSub':'4 Humanos + 4 IA',
+    'setup.presetAll':'Oito Jogadores', 'setup.presetAllSub':'8 Humanos em turnos',
+    'setup.controlLabel':'Controle por reino (toque para 🎮 Humano / 🤖 IA)',
+    'setup.colorLegend':'🟢 Verde = Humano ｜ ⚪ Cinza = IA',
+    'setup.aiDifficulty':'Nível da IA', 'setup.diff1':'Fácil', 'setup.diff2':'Médio', 'setup.diff3':'Difícil',
+    'setup.moveTime':'Tempo por jogada (s)', 'setup.totalRounds':'Rodadas totais',
+    'setup.start':'⚔️ Iniciar jogo', 'setup.rules':'📜 Regras',
+    'hud.waiting':'Aguardando...', 'hud.round':'Rodada',
+    'view.full':'Tabuleiro inteiro', 'view.part':'Região', 'view.regionSuffix':'',
+    'status.title':'📊 Situação', 'status.tapHint':'Toque no card para ir à região',
+    'status.roundLine':'Rodada {r} / {t} · Tempo restante {s}',
+    'log.title':'📜 Registro de jogadas', 'log.latest':'Mais recente primeiro',
+    'more.title':'⚙️ Ações', 'more.undo':'↩️ Desfazer', 'more.soundOn':'🔊 Som ligado', 'more.soundOff':'🔇 Som desligado',
+    'more.rules':'📜 Regras', 'more.newGame':'🔄 Novo jogo',
+    'side.status':'🏯 Status', 'side.factions':'⚔️ Reinos', 'side.moveTime':'Tempo',
+    'side.undo':'Desfazer', 'side.newGame':'Novo', 'side.log':'Registro',
+    'tab.board':'Tabuleiro', 'tab.status':'Status', 'tab.log':'Log', 'tab.more':'Mais',
+    'ai.thinking':'🤖 IA pensando...', 'rules.title':'📜 Regras do jogo', 'rules.close':'Fechar',
+    'result.title':'🏆 Fim de jogo', 'result.roundsEnd':'⏱ Rodadas encerradas', 'result.playAgain':'🔄 Jogar de novo',
+    'result.win':'🏆 {k} unifica os oito reinos!', 'result.rank':'Posição', 'result.kingdom':'Reino',
+    'result.palaces':'Palácios', 'result.army':'Exército', 'result.alive':'Peças', 'result.status':'Estado', 'result.control':'Controle',
+    'card.pts':'{n} pts', 'card.palaces':'Palácios: {n}', 'card.eliminated':'Eliminado', 'card.alive':'Vivo',
+    'card.human':'🎮 Humano', 'card.ai':'🤖 IA', 'fmt.seconds':'{n}s',
+    'sel.hint':'Toque numa peça e depois numa casa verde', 'revive.zone':'REVIVER'
+  },
+  it: {
+    'lang.label':'🌐 Lingua', 'setup.title':'🏯 Scacchi dei Regni', 'setup.modeLabel':'Modalità rapida (Solo consigliato su telefono)',
+    'setup.presetSolo':'Sfida Solitaria', 'setup.presetSoloSub':'1 Umano + 7 IA',
+    'setup.presetDuo':'Due Giocatori', 'setup.presetDuoSub':'2 Umani + 6 IA',
+    'setup.presetFour':'Quattro Giocatori', 'setup.presetFourSub':'4 Umani + 4 IA',
+    'setup.presetAll':'Otto Giocatori', 'setup.presetAllSub':'8 Umani a turno',
+    'setup.controlLabel':'Controllo per regno (tocca per 🎮 Umano / 🤖 IA)',
+    'setup.colorLegend':'🟢 Verde = Umano ｜ ⚪ Grigio = IA',
+    'setup.aiDifficulty':'Livello IA', 'setup.diff1':'Facile', 'setup.diff2':'Medio', 'setup.diff3':'Difficile',
+    'setup.moveTime':'Tempo per mossa (s)', 'setup.totalRounds':'Turni totali',
+    'setup.start':'⚔️ Inizia partita', 'setup.rules':'📜 Regole',
+    'hud.waiting':'In attesa...', 'hud.round':'Turno',
+    'view.full':'Scacchiera intera', 'view.part':'Regione', 'view.regionSuffix':'',
+    'status.title':'📊 Stato partita', 'status.tapHint':'Tocca una scheda per la regione',
+    'status.roundLine':'Turno {r} / {t} · Tempo rimasto {s}',
+    'log.title':'📜 Registro mosse', 'log.latest':'Più recente prima',
+    'more.title':'⚙️ Azioni', 'more.undo':'↩️ Annulla', 'more.soundOn':'🔊 Audio attivo', 'more.soundOff':'🔇 Audio spento',
+    'more.rules':'📜 Regole', 'more.newGame':'🔄 Nuova partita',
+    'side.status':'🏯 Stato', 'side.factions':'⚔️ Regni', 'side.moveTime':'Tempo',
+    'side.undo':'Annulla', 'side.newGame':'Nuova', 'side.log':'Registro',
+    'tab.board':'Scacchiera', 'tab.status':'Stato', 'tab.log':'Log', 'tab.more':'Altro',
+    'ai.thinking':'🤖 L\'IA sta pensando...', 'rules.title':'📜 Regole del gioco', 'rules.close':'Chiudi',
+    'result.title':'🏆 Fine partita', 'result.roundsEnd':'⏱ Turni conclusi', 'result.playAgain':'🔄 Rigioca',
+    'result.win':'🏆 {k} unifica gli otto regni!', 'result.rank':'Posizione', 'result.kingdom':'Regno',
+    'result.palaces':'Palazzi', 'result.army':'Esercito', 'result.alive':'Pezzi', 'result.status':'Stato', 'result.control':'Controllo',
+    'card.pts':'{n} pt', 'card.palaces':'Palazzi: {n}', 'card.eliminated':'Eliminato', 'card.alive':'Vivo',
+    'card.human':'🎮 Umano', 'card.ai':'🤖 IA', 'fmt.seconds':'{n}s',
+    'sel.hint':'Tocca un pezzo proprio e una casella verde', 'revive.zone':'RISUSCITA'
+  },
+  ru: {
+    'lang.label':'🌐 Язык', 'setup.title':'🏯 Шахматы Сражающихся Царств', 'setup.modeLabel':'Быстрый режим (на телефоне рекомендуется «Одиночка»)',
+    'setup.presetSolo':'Одиночный вызов', 'setup.presetSoloSub':'1 Игрок + 7 ИИ',
+    'setup.presetDuo':'Два игрока', 'setup.presetDuoSub':'2 Игрока + 6 ИИ',
+    'setup.presetFour':'Четыре игрока', 'setup.presetFourSub':'4 Игрока + 4 ИИ',
+    'setup.presetAll':'Восемь игроков', 'setup.presetAllSub':'8 Игроков по очереди',
+    'setup.controlLabel':'Управление царствами (нажмите: 🎮 Игрок / 🤖 ИИ)',
+    'setup.colorLegend':'🟢 Зелёный = Игрок ｜ ⚪ Серый = ИИ',
+    'setup.aiDifficulty':'Уровень ИИ', 'setup.diff1':'Лёгкий', 'setup.diff2':'Средний', 'setup.diff3':'Сложный',
+    'setup.moveTime':'Время хода (сек)', 'setup.totalRounds':'Всего ходов',
+    'setup.start':'⚔️ Начать игру', 'setup.rules':'📜 Правила',
+    'hud.waiting':'Ожидание...', 'hud.round':'Раунд',
+    'view.full':'Вся доска', 'view.part':'Регион', 'view.regionSuffix':'',
+    'status.title':'📊 Ход игры', 'status.tapHint':'Нажмите на карту для перехода к региону',
+    'status.roundLine':'Раунд {r} / {t} · Осталось {s}',
+    'log.title':'📜 Журнал ходов', 'log.latest':'Сначала новые',
+    'more.title':'⚙️ Действия', 'more.undo':'↩️ Отменить', 'more.soundOn':'🔊 Звук вкл', 'more.soundOff':'🔇 Звук выкл',
+    'more.rules':'📜 Правила', 'more.newGame':'🔄 Новая игра',
+    'side.status':'🏯 Статус', 'side.factions':'⚔️ Царства', 'side.moveTime':'Время',
+    'side.undo':'Отменить', 'side.newGame':'Новая', 'side.log':'Журнал',
+    'tab.board':'Доска', 'tab.status':'Статус', 'tab.log':'Журнал', 'tab.more':'Ещё',
+    'ai.thinking':'🤖 ИИ думает...', 'rules.title':'📜 Правила игры', 'rules.close':'Закрыть',
+    'result.title':'🏆 Игра окончена', 'result.roundsEnd':'⏱ Раунды завершены', 'result.playAgain':'🔄 Ещё раз',
+    'result.win':'🏆 {k} объединяет восемь царств!', 'result.rank':'Место', 'result.kingdom':'Царство',
+    'result.palaces':'Дворцы', 'result.army':'Войско', 'result.alive':'Фигуры', 'result.status':'Статус', 'result.control':'Управление',
+    'card.pts':'{n} очк', 'card.palaces':'Дворцы: {n}', 'card.eliminated':'Уничтожено', 'card.alive':'В игре',
+    'card.human':'🎮 Игрок', 'card.ai':'🤖 ИИ', 'fmt.seconds':'{n}с',
+    'sel.hint':'Выберите свою фигуру, затем зелёную клетку', 'revive.zone':'ВОЗРОЖДЕНИЕ'
+  },
+  ar: {
+    'lang.label':'🌐 اللغة', 'setup.title':'🏯 شطرنج الممالك المتحاربة', 'setup.modeLabel':'وضع اللعب السريع (يُنصح بالفردي للهاتف)',
+    'setup.presetSolo':'تحدي فردي', 'setup.presetSoloSub':'1 لاعب + 7 ذكاء اصطناعي',
+    'setup.presetDuo':'لاعبان', 'setup.presetDuoSub':'2 لاعب + 6 ذكاء اصطناعي',
+    'setup.presetFour':'أربعة لاعبين', 'setup.presetFourSub':'4 لاعب + 4 ذكاء اصطناعي',
+    'setup.presetAll':'ثمانية لاعبين', 'setup.presetAllSub':'8 لاعبين بالتناوب',
+    'setup.controlLabel':'التحكم بكل مملكة (اضغط للتبديل 🎮 لاعب / 🤖 ذكاء اصطناعي)',
+    'setup.colorLegend':'🟢 أخضر = لاعب ｜ ⚪ رمادي = ذكاء اصطناعي',
+    'setup.aiDifficulty':'مستوى الذكاء', 'setup.diff1':'سهل', 'setup.diff2':'متوسط', 'setup.diff3':'صعب',
+    'setup.moveTime':'وقت النقلة (ث)', 'setup.totalRounds':'إجمالي الأدوار',
+    'setup.start':'⚔️ بدء اللعبة', 'setup.rules':'📜 القواعد',
+    'hud.waiting':'بانتظار البدء...', 'hud.round':'دور',
+    'view.full':'اللوحة كاملة', 'view.part':'منطقة',
+    'status.title':'📊 حالة المعركة', 'status.tapHint':'اضغط على بطاقة المملكة للانتقال',
+    'status.roundLine':'الدور {r} / {t} · الوقت المتبقي {s}',
+    'log.title':'📜 سجل النقلات', 'log.latest':'الأحدث أولاً',
+    'more.title':'⚙️ خيارات اللعبة', 'more.undo':'↩️ تراجع', 'more.soundOn':'🔊 الصوت مفعّل', 'more.soundOff':'🔇 الصوت مغلق',
+    'more.rules':'📜 القواعد', 'more.newGame':'🔄 لعبة جديدة',
+    'side.status':'🏯 الحالة', 'side.factions':'⚔️ الممالك', 'side.moveTime':'الوقت',
+    'side.undo':'تراجع', 'side.newGame':'جديدة', 'side.log':'السجل',
+    'tab.board':'اللوحة', 'tab.status':'الحالة', 'tab.log':'السجل', 'tab.more':'المزيد',
+    'ai.thinking':'🤖 الذكاء يفكر...', 'rules.title':'📜 قواعد اللعبة', 'rules.close':'إغلاق',
+    'result.title':'🏆 انتهت اللعبة', 'result.roundsEnd':'⏱ انتهت الأدوار', 'result.playAgain':'🔄 العب مجدداً',
+    'result.win':'🏆 {k} يوحّد الممالك الثماني!', 'result.rank':'الترتيب', 'result.kingdom':'المملكة',
+    'result.palaces':'القصور', 'result.army':'الجيش', 'result.alive':'القطع', 'result.status':'الحالة', 'result.control':'التحكم',
+    'card.pts':'{n} نقطة', 'card.palaces':'القصور: {n}', 'card.eliminated':'مُبادة', 'card.alive':'باقية',
+    'card.human':'🎮 لاعب', 'card.ai':'🤖 ذكاء', 'fmt.seconds':'{n} ث',
+    'sel.hint':'اختر قطعة من جيشك ثم اضغط مربعاً أخضر', 'revive.zone':'الإحياء'
+  }
+};
+
+// 全量词条 = 核心词条 + 扩展词条
+const EXTRA_ZH = {
+  'more.hintBody':'· 双指捏合可缩放棋盘，单指拖动可平移。<br>· 「全盘总览」看全局，「分区域」放大到某个国家附近再点棋子，落子更精准。<br>· 点下方「战况」里的任意势力卡，可直接把棋盘视角切到该国。<br>· 先点自己的棋子（绿色高亮为可走位置），再点目标格即可走子。',
+  'more.hintTitle':'<b>手机操作提示：</b><br>',
+  'sel.selected':'选中：{k} {p} ({pos}) · 绿色为可走位置',
+  'status.hint':'💡 王城数优先，同王城数比兵力分（兵1士1炮2马2相3车4）。吃掉敌方「王」即占领其王城并灭国。',
+  'rules.head1':'一、对局规则', 'rules.p1':'每回合一分钟，由场上玩家数进行平分。如玩家超时，则直接视为该回合放弃走子。以时间终止为限，可进行回合和时间受限制，常见30分钟、45分钟、60分钟。',
+  'rules.head2':'二、胜利条件',
+  'rules.v1':'1. 对比王城占有数，王城占有数多者获胜。如王城数相同，则对比所剩兵力，兵力记分：兵1分、士1分、炮2分、马2分、相3分、车4分（每方原始分为15分）。',
+  'rules.v2':'2. 在局时内若有一方完成一统，则提前宣告游戏结束，依照被灭国顺序前后，依次对玩家进行排名，最先被灭国为最后一名，反之相反。',
+  'rules.v3':'3. 棋子若被吃，应置于复活区且应翻面，待一回合后方可再翻面复活。',
+  'rules.head3':'三、棋子走法',
+  'rules.pieces':'车：直线任意格，不可越子。马：走"日"字，不蹩脚。炮：直线翻山吃子，走子时不可越子。相：走"田"字（斜走两格）。士：斜走一格。兵：向前左右走一格，不可后退。王：横直斜走一格。',
+  'rules.head4':'四、回合顺序', 'rules.order':'秦 → 赵 → 周 → 燕 → 齐 → 韩 → 魏 → 楚，循环往复。',
+  'alert.rounds':'总回合数请输入 1-1000 之间的整数！',
+  'alert.moveTime':'步时请输入 1-1000 之间的整数（秒）！',
+  'alert.noHuman':'请至少选择一个真人操作势力！',
+  'log.start':'游戏开始！真人势力：{humans}，步时{time}秒，回合{rounds}，AI 难度{diff}。',
+  'log.eliminated':'{k} 被消灭！全部棋子移出棋盘。',
+  'log.unify':'🏆 {k} 统一八国，获得最终胜利！',
+  'log.roundsEnd':'回合结束，游戏终止！',
+  'log.revive':'{k} 的{p} 在复活区复活（本步免疫）',
+  'log.kingCapture':'{a} 的{pa} 吃掉了 {b} 的王，{b} 王城归{a}所有！',
+  'log.capture':'{a} 的{pa} 吃掉了{b}的{pb}，{pb}归{a}所有（原{orig}），置于复活区等待一轮',
+  'log.timeout':'{k} 超时！跳过回合。',
+  'log.noMoves':'{k} 无子可走，跳过回合。',
+  'log.undo':'悔棋：恢复到上一步',
+  'log.welcome':'欢迎！先选对局模式，再点「开始游戏」。',
+  'revive.to':'归', 'revive.orig':'原',
+  'difficulty.label':'{d}'
+};
+const EXTRA_EN = {
+  'more.hintTitle':'<b>Phone controls:</b><br>',
+  'more.hintBody':'· Pinch with two fingers to zoom, drag with one finger to pan.<br>· "Full Board" shows the whole map; "Region" zooms into a faction for more accurate taps.<br>· Tap any faction card in "Status" to jump the board view there.<br>· Tap your own piece (green highlights legal moves), then tap the target cell.',
+  'sel.selected':'Selected: {k} {p} ({pos}) · Green = legal moves',
+  'status.hint':'💡 Palace count decides first; ties are broken by army score (Soldier 1, Advisor 1, Cannon 2, Horse 2, Elephant 3, Chariot 4). Capturing an enemy King seizes its palace and eliminates that faction.',
+  'rules.head1':'1. Match Rules', 'rules.p1':'Each turn has a shared time allowance split among the players still in the game. Running out of time forfeits that turn. Matches can also be limited by total rounds and elapsed time (commonly 30, 45 or 60 minutes).',
+  'rules.head2':'2. Victory Conditions',
+  'rules.v1':'1. The faction holding the most palaces wins. Ties are broken by remaining army score: Soldier 1, Advisor 1, Cannon 2, Horse 2, Elephant 3, Chariot 4 (15 points each at start).',
+  'rules.v2':'2. If one faction unifies the board before time runs out, the game ends early. Rankings follow elimination order: earliest eliminated ranks last.',
+  'rules.v3':'3. A captured piece is placed face-down in a revival zone and can be revived after one full round.',
+  'rules.head3':'3. Piece Moves',
+  'rules.pieces':'Chariot: any distance orthogonally, cannot jump. Horse: L-shape, no leg-blocking. Cannon: jumps exactly one piece to capture, moves like a Chariot otherwise. Elephant: two squares diagonally. Advisor: one square diagonally. Soldier: one square forward, left or right, never backward. King: one square in any direction within its palace.',
+  'rules.head4':'4. Turn Order', 'rules.order':'Qin → Zhao → Zhou → Yan → Qi → Han → Wei → Chu, repeating.',
+  'alert.rounds':'Please enter a whole number between 1 and 1000 for total rounds!',
+  'alert.moveTime':'Please enter a whole number between 1 and 1000 seconds for the move timer!',
+  'alert.noHuman':'Please select at least one human-controlled faction!',
+  'log.start':'Game started! Human: {humans}, timer {time}s, rounds {rounds}, AI level {diff}.',
+  'log.eliminated':'{k} has been eliminated! All its pieces leave the board.',
+  'log.unify':'🏆 {k} unifies the eight states and wins!',
+  'log.roundsEnd':'Rounds complete, game over!',
+  'log.revive':'{k}\'s {p} revived from the revival zone (immune this turn)',
+  'log.kingCapture':'{a}\'s {pa} captured {b}\'s King; {b}\'s palace now belongs to {a}!',
+  'log.capture':'{a}\'s {pa} captured {b}\'s {pb}; {pb} joins {a} (formerly {orig}) and waits one round in the revival zone',
+  'log.timeout':'{k} ran out of time and forfeits the turn.',
+  'log.noMoves':'{k} has no legal moves and skips the turn.',
+  'log.undo':'Undo: reverted to the previous move',
+  'log.welcome':'Welcome! Choose a match mode, then tap "Start Game".',
+  'revive.to':'→', 'revive.orig':'ex-',
+  'difficulty.label':'{d}'
+};
+const I18N = {};
+Object.keys(CORE).forEach(c => { I18N[c] = {...CORE[c]}; });
+I18N.zh = {...CORE.zh, ...EXTRA_ZH};
+I18N.en = {...CORE.en, ...EXTRA_EN};
+const TURN_EXTRA = {
+  'zh-TW':['{who} {k} 行棋','{who} {k} 行棋','🏁 遊戲結束'],
+  ja:['{who} {k} の番','{who} {k} の番','🏁 ゲーム終了'],
+  ko:['{who} {k} 차례','{who} {k} 차례','🏁 게임 종료'],
+  fr:['{who} {k} joue','{who} {k} joue','🏁 Partie terminée'],
+  de:['{who} {k} am Zug','{who} {k} am Zug','🏁 Spielende'],
+  es:['{who} {k} juega','{who} {k} juega','🏁 Fin de la partida'],
+  pt:['{who} {k} joga','{who} {k} joga','🏁 Fim de jogo'],
+  it:['{who} {k} gioca','{who} {k} gioca','🏁 Fine partita'],
+  ru:['Ход: {who} {k}','Ход: {who} {k}','🏁 Игра окончена'],
+  ar:['{who} {k} يلعب','{who} {k} يلعب','🏁 انتهت اللعبة']
+};
+Object.keys(TURN_EXTRA).forEach(c=>{
+  const a=TURN_EXTRA[c];
+  I18N[c] = Object.assign({}, I18N[c], {'turn.human':a[0],'turn.ai':a[1],'turn.over':a[2]});
+});
+
+const KINGDOM_FULL = {
+  zh:  {qin:'秦',yan:'燕',zhao:'赵',zhou:'周',wei:'魏',chu:'楚',han:'韩',qi:'齐'},
+  'zh-TW':{qin:'秦',yan:'燕',zhao:'趙',zhou:'周',wei:'魏',chu:'楚',han:'韓',qi:'齊'},
+  en:  {qin:'Qin',yan:'Yan',zhao:'Zhao',zhou:'Zhou',wei:'Wei',chu:'Chu',han:'Han',qi:'Qi'}
+};
+const KINGDOM_SHORT = {
+  zh:  {qin:'秦',yan:'燕',zhao:'赵',zhou:'周',wei:'魏',chu:'楚',han:'韩',qi:'齐'},
+  'zh-TW':{qin:'秦',yan:'燕',zhao:'趙',zhou:'周',wei:'魏',chu:'楚',han:'韓',qi:'齊'},
+  en:  {qin:'QN',yan:'YN',zhao:'ZH',zhou:'ZU',wei:'WE',chu:'CH',han:'HA',qi:'QI'}
+};
+const PIECE_LABELS_BY_LANG = {
+  zh:  {king:'王',shi:'士',xiang:'相',ma:'馬',pao:'炮',che:'車',bing:'兵'},
+  'zh-TW':{king:'王',shi:'士',xiang:'相',ma:'馬',pao:'炮',che:'車',bing:'兵'},
+  en:  {king:'K',shi:'A',xiang:'E',ma:'H',pao:'C',che:'R',bing:'S'}
+};
+const DIFF_LABELS = {
+  zh:['初级','中级','高级'], 'zh-TW':['初級','中級','高級'], en:['Easy','Medium','Hard'],
+  ja:['初級','中級','上級'], ko:['초급','중급','고급']
+};
+
+let currentLang = 'zh';
+let langAuto = true;
+
+function baseLangOf(code){
+  const c=(code||'').toLowerCase();
+  if(c.startsWith('zh')) return c.includes('tw')||c.includes('hk')||c.includes('mo')||c.includes('hant') ? 'zh-TW' : 'zh';
+  return c.split('-')[0];
+}
+function resolveLang(raw){
+  const c=(raw||'').trim();
+  if(c==='auto'||!c) return baseLangOf(navigator.language||'zh');
+  if(I18N[c]) return c;
+  const b=baseLangOf(c);
+  if(I18N[b]) return b;
+  return 'en';
+}
+function t(key, vars){
+  let s=(I18N[currentLang]&&I18N[currentLang][key]) ?? I18N.en[key] ?? I18N.zh[key] ?? key;
+  if(vars) Object.keys(vars).forEach(k=>{ s=String(s).split('{'+k+'}').join(String(vars[k])); });
+  return s;
+}
+function kName(id){return (KINGDOM_FULL[currentLang]||KINGDOM_FULL.en)[id] || KINGDOM_FULL.en[id] || id;}
+function kShort(id){return (KINGDOM_SHORT[currentLang]||KINGDOM_SHORT.en)[id] || KINGDOM_SHORT.en[id] || id;}
+function pLabel(type){return (PIECE_LABELS_BY_LANG[currentLang]||PIECE_LABELS_BY_LANG.en)[type] || PIECE_LABELS_BY_LANG.en[type] || type;}
+function diffLabel(i){return (DIFF_LABELS[currentLang]||DIFF_LABELS.en)[i-1] || DIFF_LABELS.en[i-1] || String(i);}
+function isCJK(){return CJK_LANGS.has(baseLangOf(currentLang));}
+function isFullLang(){return FULL_LANGS.has(currentLang);}
+
+function initLangSelectors(){
+  document.querySelectorAll('.lang-select').forEach(sel=>{
+    sel.innerHTML='';
+    const gFull=document.createElement('optgroup'); gFull.label='★ '+(currentLang==='en'?'Full translation':'完整翻译');
+    const gCore=document.createElement('optgroup'); gCore.label='+ '+(currentLang==='en'?'Core UI (English fallback)':'核心界面（其余英文）');
+    LANGS.forEach(l=>{
+      const o=document.createElement('option');
+      o.value=l.code;
+      o.textContent=l.name + (FULL_LANGS.has(l.code) ? ' ★' : (l.code==='auto' ? '' : ' +'));
+      (l.code==='auto'||FULL_LANGS.has(l.code)?gFull:gCore).appendChild(o);
+    });
+    sel.appendChild(gFull);sel.appendChild(gCore);
+    sel.value=langAuto?'auto':currentLang;
+    sel.onchange=()=>setLanguage(sel.value);
+  });
+}
+function setLanguage(code, keepAuto){
+  langAuto = (code==='auto') && !keepAuto;
+  currentLang = code==='auto' ? resolveLang('auto') : resolveLang(code);
+  try{ localStorage.setItem('zg_chess_lang', code); }catch(e){}
+  const html=document.documentElement;
+  html.lang=currentLang;
+  html.dir=RTL_LANGS.has(baseLangOf(currentLang))?'rtl':'ltr';
+  document.body.className = (isCJK()?'lang-cjk':'lang-latin') + (RTL_LANGS.has(baseLangOf(currentLang))?' lang-rtl':'');
+  document.title = t('setup.title').replace(/^🏯\s*/,'') + (currentLang==='en'?' · Warring States Chess':'');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML=t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{ el.title=t(el.dataset.i18nTitle); });
+  document.querySelectorAll('.lang-select').forEach(s=>{ s.value=code==='auto'?'auto':currentLang; });
+  // 重绘动态内容
+  if(typeof applyPreset==='function'){
+    const active=document.querySelector('#preset-row .preset-btn.active');
+    if(active) applyPreset(active.dataset.preset);
+  }
+  if(typeof updateUI==='function') updateUI();
+  if(typeof updateSelInfo==='function') updateSelInfo();
+  if(typeof renderRoundLine==='function') renderRoundLine();
+  if(typeof renderLogs==='function') renderLogs();
+  if(typeof renderRegionBar==='function') renderRegionBar();
+  if(typeof drawBoard==='function') drawBoard();
+  if(typeof renderMusicBtn==='function') renderMusicBtn();
+  if(typeof refreshResult==='function') refreshResult();
+}
+
 // ==================== 常量 ====================
 const COLS = "ABCDEFGHIJKLMNOPQRSTU";
 const CELL = 30, MARGIN = 32, PIECE_R = 12;
@@ -428,7 +1067,7 @@ const REVIVAL_ZONES = [
   {c1:0,  r1:8,  c2:2,  r2:12},
 ];
 const PIECE_SCORE = {king:0,bing:1,shi:1,pao:2,ma:2,xiang:3,che:4};
-const PIECE_LABEL = {king:'王',shi:'士',xiang:'相',ma:'馬',pao:'炮',che:'車',bing:'兵'};
+const PIECE_LABEL = PIECE_LABELS_BY_LANG.en;
 const PRESETS = {
   solo:['qin'],
   duo:['qin','qi'],
@@ -555,21 +1194,35 @@ function renderKCard(k,compact){
   if(compact){
     return`<div class="kingdom-card${elim?' kingdom-elim':''}${isHuman?' kingdom-player':''}${cur?' kingdom-current':''}">
       <div class="kingdom-dot" style="background:${k.color};"></div>
-      <span class="kingdom-name" style="color:${k.color};">${k.name}</span>
+      <span class="kingdom-name" style="color:${k.color};">${kName(k.id)}</span>
       <span style="font-size:11px;">${isHuman?'🎮':'🤖'}</span>
-      <span class="kingdom-score">${getScore(k.id)}分</span>
-      <div class="kingdom-meta"><span>王城:${getPalCount(k.id)}</span><span>${elim?'<b style="color:red;">已灭</b>':'存活'}</span></div>
+      <span class="kingdom-score">${t('card.pts',{n:getScore(k.id)})}</span>
+      <div class="kingdom-meta"><span>${t('card.palaces',{n:getPalCount(k.id)})}</span><span>${elim?'<b style="color:red;">'+t('card.eliminated')+'</b>':t('card.alive')}</span></div>
     </div>`;
   }
   return`<div class="kingdom-card${elim?' kingdom-elim':''}${isHuman?' kingdom-player':''}${cur?' kingdom-current':''}">
     <div class="kingdom-dot" style="background:${k.color};"></div>
-    <span class="kingdom-name" style="color:${k.color};">${k.name} ${isHuman?'🎮':'🤖'}</span>
-    <span style="font-size:10px;color:#888;">王城:${getPalCount(k.id)}</span>
-    <span class="kingdom-score">${getScore(k.id)}分</span>
-    ${elim?'<span style="color:red;font-size:10px;">已灭</span>':''}
+    <span class="kingdom-name" style="color:${k.color};">${kName(k.id)} ${isHuman?'🎮':'🤖'}</span>
+    <span style="font-size:10px;color:#888;">${t('card.palaces',{n:getPalCount(k.id)})}</span>
+    <span class="kingdom-score">${t('card.pts',{n:getScore(k.id)})}</span>
+    ${elim?'<span style="color:red;font-size:10px;">'+t('card.eliminated')+'</span>':''}
   </div>`;
 }
 function makeTurnOrder(rnd){return ['qin','zhao','zhou','yan','qi','han','wei','chu'];}
+
+function renderRegionBar(){
+  const rb=document.getElementById('region-bar'); if(!rb) return;
+  rb.innerHTML='';
+  KINGDOMS.forEach(k=>{
+    const c=document.createElement('button');
+    c.className='region-chip'+(activeFocus===k.id&&viewMode==='part'?' active':'');
+    c.dataset.kid=k.id;
+    c.innerHTML=`<span class="dot" style="background:${k.color}"></span>${kName(k.id)}${t('view.regionSuffix')}`;
+    c.onclick=()=>focusKingdom(k.id,true);
+    rb.appendChild(c);
+  });
+  document.querySelectorAll('#region-bar .region-chip').forEach(c=>c.classList.toggle('active',viewMode==='part'&&c.dataset.kid===activeFocus));
+}
 
 // ==================== 走法生成 ====================
 function getMoves(piece){
@@ -641,42 +1294,45 @@ function eliminateKingdom(kid){
   pieces.forEach(p=>{
     if(p.kingdom===kid&&p.alive){p.alive=false;p.revival=0;p._justRevived=false;p._public=false;}
   });
-  log(`${K_NAMES[kIdx(kid)]} 被消灭！全部棋子移出棋盘。`);
+  log('log.eliminated',{k:'@k:'+kid});
 }
 function checkWin(){
   const act=KINGDOMS.filter(k=>!eliminated.has(k.id));
   if(act.length<=1){
     gameOver=true;stopTimer();stopBGM();sfxGameOver();
-    if(act.length===1)log(`🏆 ${act[0].name} 统一八国，获得最终胜利！`);
-    showResult(act.length===1?act[0].name:null);
+    if(act.length===1)log('log.unify',{k:'@k:'+act[0].id});
+    showResult(act.length===1?act[0].id:null);
     return true;
   }
   return false;
 }
 function endByRounds(){
   gameOver=true;stopTimer();stopBGM();sfxGameOver();
-  log('回合结束，游戏终止！');
+  log('log.roundsEnd');
   showResult(null);
 }
-function showResult(winner){
+let lastResultWinner=null;
+function refreshResult(){
+  if(document.getElementById('result-overlay').style.display!=='flex')return;
+  const winner=lastResultWinner;
   const sc=KINGDOMS.map((k,i)=>({
-    id:k.id,name:k.name,color:k.color,
+    id:k.id,name:kName(k.id),color:k.color,
     pal:getPalCount(k.id),pts:getScore(k.id),
     elim:eliminated.has(k.id),human:humanKingdoms.has(k.id),
     aliveCount:pieces.filter(p=>p.alive&&p.kingdom===k.id).length
   }));
   sc.sort((a,b)=>(a.elim?1:0)-(b.elim?1:0)||b.pal-a.pal||b.pts-a.pts);
-  document.getElementById('result-title').textContent=winner?`🏆 ${winner} 统一八国！`:'⏱ 回合结束';
+  document.getElementById('result-title').textContent=winner?t('result.win',{k:kName(winner)}):t('result.roundsEnd');
   const medals=['🥇','🥈','🥉'];
-  let html=`<table class="result-table"><thead><tr><th>排名</th><th>势力</th><th>王城</th><th>兵力</th><th>存活</th><th>状态</th><th>控制</th></tr></thead><tbody>`;
+  let html=`<table class="result-table"><thead><tr><th>${t('result.rank')}</th><th>${t('result.kingdom')}</th><th>${t('result.palaces')}</th><th>${t('result.army')}</th><th>${t('result.alive')}</th><th>${t('result.status')}</th><th>${t('result.control')}</th></tr></thead><tbody>`;
   sc.forEach((s,i)=>{
     const el=s.elim?' elim-row':'',medal=i<3?`<span class="result-medal">${medals[i]}</span> `:'';
     html+=`<tr class="${el}">
       <td>${medal}${i+1}</td>
       <td style="color:${s.color};font-weight:bold;">${s.name}</td>
       <td>${s.pal}</td><td>${s.pts}</td><td>${s.aliveCount}</td>
-      <td>${s.elim?'<span style="color:red;">已灭国</span>':'<span style="color:green;">存活</span>'}</td>
-      <td><span class="result-badge ${s.human?'human':'ai'}">${s.human?'🎮 真人':'🤖 AI'}</span></td>
+      <td>${s.elim?'<span style="color:red;">'+t('card.eliminated')+'</span>':'<span style="color:green;">'+t('card.alive')+'</span>'}</td>
+      <td><span class="result-badge ${s.human?'human':'ai'}">${s.human?t('card.human'):t('card.ai')}</span></td>
     </tr>`;
   });
   html+='</tbody></table>';
@@ -684,6 +1340,7 @@ function showResult(winner){
   document.getElementById('result-overlay').style.display='flex';
   updateUI();drawBoard();
 }
+function showResult(winner){ lastResultWinner=winner; document.getElementById('result-overlay').style.display='flex'; refreshResult(); }
 function advanceNext(){
   currentPlayerIdx++;
   while(currentPlayerIdx<turnOrder.length&&eliminated.has(turnOrder[currentPlayerIdx]))currentPlayerIdx++;
@@ -705,7 +1362,7 @@ function advanceTurn(){
       if(p.revival===0){
         p.alive=true;p._justRevived=true;p._public=false;
         sfxRevive();
-        log(`${K_NAMES[kIdx(p.kingdom)]} 的${PIECE_LABEL[p.type]} 在复活区复活（本步免疫）`);
+        log('log.revive',{k:'@k:'+p.kingdom,p:'@p:'+p.type});
       }
     }
   });
@@ -735,18 +1392,24 @@ function startTimer(){
     const e=Date.now()-turnStartTime;
     timeRemaining=Math.max(0,timePerPlayer-e);
     updateTimerDisplay();
-    if(timeRemaining<=0){stopTimer();sfxTimeout();log(`${getCurName()} 超时！跳过回合。`);advanceTurn();}
+    if(timeRemaining<=0){stopTimer();sfxTimeout();log('log.timeout',{k:'@cur'});advanceTurn();}
   },200);
 }
 function stopTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;}}
-function fmtTime(ms){const s=Math.ceil(ms/1000),m=Math.floor(s/60),se=s%60;return m>0?`${m}:${String(se).padStart(2,'0')}`:`${se}秒`;}
+function fmtTime(ms){const s=Math.ceil(ms/1000),m=Math.floor(s/60),se=s%60;return m>0?`${m}:${String(se).padStart(2,'0')}`:t('fmt.seconds',{n:se});}
+function renderRoundLine(){
+  const el=document.getElementById('round-line-m');if(!el)return;
+  el.textContent=gameStarted?t('status.roundLine',{r:currentRound,t:totalRounds>0?totalRounds:'∞',s:fmtTime(timeRemaining)}):t('hud.waiting');
+}
 function updateTimerDisplay(){
-  const t=fmtTime(timeRemaining),c=timeRemaining<5000?'#d4380d':'#333';
-  [['timer-display',t],['timer-desktop',t],['timer-mobile',t]].forEach(([id,v])=>{
+  const txt=fmtTime(timeRemaining),c=timeRemaining<5000?'#d4380d':'#333';
+  [['timer-display',txt],['timer-desktop',txt],['timer-mobile',txt]].forEach(([id,v])=>{
     const el=document.getElementById(id);if(el){el.textContent=v;el.style.color=c;}
   });
+  const rl=document.getElementById('round-line-m');
+  if(rl&&gameStarted) rl.textContent=t('status.roundLine',{r:currentRound,t:totalRounds>0?totalRounds:'∞',s:txt});
 }
-function getCurName(){return currentPlayerIdx<turnOrder.length?K_NAMES[kIdx(turnOrder[currentPlayerIdx])]:'';}
+function getCurName(){return currentPlayerIdx<turnOrder.length?kName(turnOrder[currentPlayerIdx]):'';}
 
 // ==================== 移动执行 ====================
 function doMove(piece,toCol,toRow){
@@ -760,10 +1423,10 @@ function doMove(piece,toCol,toRow){
       target.alive=false;
       eliminateKingdom(target.kingdom);
       sfxKingDie();sfxOccupy();
-      log(`${K_NAMES[kIdx(piece.kingdom)]} 的${PIECE_LABEL[piece.type]} 吃掉了 ${K_NAMES[kIdx(target.kingdom)]} 的王，${K_NAMES[kIdx(target.kingdom)]} 王城归${K_NAMES[kIdx(piece.kingdom)]}所有！`);
+      log('log.kingCapture',{a:'@k:'+piece.kingdom,pa:'@p:'+piece.type,b:'@k:'+target.kingdom});
     }else{
       sfxCapture();
-      const origName=K_NAMES[kIdx(target.kingdom)];
+      const origKid=target.kingdom;
       target._origKingdom=target.kingdom;
       target.kingdom=piece.kingdom;
       target.alive=false;target._public=false;target._justRevived=false;
@@ -782,7 +1445,7 @@ function doMove(piece,toCol,toRow){
       }
       if(!placed){const z=REVIVAL_ZONES[0];target.col=z.c1;target.row=z.r1;}
       target.revival=8;
-      log(`${K_NAMES[kIdx(piece.kingdom)]} 的${PIECE_LABEL[piece.type]} 吃掉了${origName}的${PIECE_LABEL[target.type]}，${PIECE_LABEL[target.type]}归${K_NAMES[kIdx(piece.kingdom)]}所有（原${origName}），置于复活区等待一轮`);
+      log('log.capture',{a:'@k:'+piece.kingdom,pa:'@p:'+piece.type,b:'@k:'+origKid,pb:'@p:'+target.type,orig:'@k:'+origKid});
     }
   }else{sfxMove();}
   selectedPiece=null;validMoves=[];
@@ -802,7 +1465,7 @@ function undoMove(){
   eliminated=last.elim;capturedPalaces=last.cps;
   currentRound=last.round;currentPlayerIdx=last.pIdx;turnOrder=makeTurnOrder(currentRound);
   selectedPiece=null;validMoves=[];
-  log('悔棋：恢复到上一步');setupTurn();
+  log('log.undo');setupTurn();
 }
 
 // ==================== AI 引擎 ====================
@@ -855,7 +1518,7 @@ function scheduleAI(){
     const curKid=turnOrder[currentPlayerIdx];
     const result=aiPickMove(curKid);
     if(result)doMove(result.piece,result.move.col,result.move.row);
-    else{log(`${K_NAMES[kIdx(curKid)]} 无子可走，跳过回合。`);advanceTurn();}
+    else{log('log.noMoves',{k:'@k:'+curKid});advanceTurn();}
     aiActive=false;
     document.getElementById('ai-thinking').style.display='none';
     document.getElementById('btn-undo').disabled=false;
@@ -944,7 +1607,7 @@ function drawBoard(){
   ctx.fillStyle='#2d6a4f';ctx.font='bold 10px "PingFang SC","Microsoft YaHei"';ctx.textAlign='center';
   REVIVAL_ZONES.forEach(z=>{
     const cx=Math.floor((z.c1+z.c2)/2),cy=Math.floor((z.r1+z.r2)/2);
-    ctx.fillText('复活区',px(cx),py(cy)+4);
+    ctx.fillText(t('revive.zone'),px(cx),py(cy)+4);
   });
   Object.entries(PALACES).forEach(([kid,[c1,r1,c2,r2]])=>{
     if(eliminated.has(kid))return;
@@ -970,20 +1633,21 @@ function drawBoard(){
       ctx.strokeStyle='#555';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle='#fff';ctx.font=`bold ${PIECE_R}px "PingFang SC"`;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(p.revival,x,y+1);
-      if(dk){ctx.font='bold 8px "PingFang SC"';ctx.fillStyle=dk.color;ctx.fillText('归'+k.name,x,y+PIECE_R+2);}
+      if(dk){ctx.font='bold 8px "PingFang SC"';ctx.fillStyle=dk.color;ctx.fillText(t('revive.to')+kShort(k.id),x,y+PIECE_R+2);}
       return;
     }
     ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.arc(x+2,y+2,PIECE_R,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=k.color;ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#333';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,PIECE_R,0,Math.PI*2);ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(x,y,PIECE_R-3,0,Math.PI*2);ctx.stroke();
-    const lb=p.type==='king'?k.name:PIECE_LABEL[p.type];
-    ctx.fillStyle=p._justRevived?'#FFD700':'#fff';ctx.font=`bold ${p.type==='king'?13:11}px "PingFang SC","Microsoft YaHei","SimSun"`;ctx.textAlign='center';ctx.textBaseline='middle';
+    const lb=p.type==='king'?kShort(p.kingdom):pLabel(p.type);
+    const fs=(p.type==='king')?(isCJK()?13:9):(isCJK()?11:11);
+    ctx.fillStyle=p._justRevived?'#FFD700':'#fff';ctx.font=`bold ${fs}px "PingFang SC","Microsoft YaHei","SimSun"`;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(lb,x,y+1);
     if(p._justRevived){ctx.strokeStyle='#FFD700';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,PIECE_R+2,0,Math.PI*2);ctx.stroke();}
     if(p._origKingdom){
       const ok=KINGDOMS[kIdx(p._origKingdom)];
-      ctx.font='bold 8px "PingFang SC"';ctx.fillStyle=ok.color;ctx.fillText('原'+ok.name,x,y+PIECE_R+2);
+      ctx.font='bold 8px "PingFang SC"';ctx.fillStyle=ok.color;ctx.fillText(t('revive.orig')+kShort(ok.id),x,y+PIECE_R+2);
     }
   });
 }
@@ -1039,11 +1703,13 @@ function stopBGM(){
   if(bgmTimeout){clearTimeout(bgmTimeout);bgmTimeout=null;}
   bgmNodes.forEach(n=>{try{n.stop();}catch(e){}});bgmNodes=[];
 }
+function renderMusicBtn(){
+  document.getElementById('btn-music').textContent=bgmOn?'🔊':'🔇';
+  document.getElementById('btn-music-m').textContent=bgmOn?t('more.soundOn'):t('more.soundOff');
+}
 function toggleMusic(){
   initAudio();bgmOn=!bgmOn;sfxOn=bgmOn;
-  const t=bgmOn?'🔊 音效开':'🔇 音效关';
-  document.getElementById('btn-music').textContent=bgmOn?'🔊':'🔇';
-  document.getElementById('btn-music-m').textContent=t;
+  renderMusicBtn();
   if(bgmOn&&gameStarted&&!gameOver)startBGM();else stopBGM();
 }
 
@@ -1060,7 +1726,7 @@ function showTab(tab){
 function updateUI(){
   const pn=getCurName(),kid=turnOrder[currentPlayerIdx],k=KINGDOMS.find(kk=>kk.id===kid);
   const isHuman=humanKingdoms.has(kid);
-  const turnTxt=gameOver?'🏁 游戏结束':`${isHuman?'🎮':'🤖'} ${pn} ${isHuman?'(真人)':'(AI)'} 行棋`;
+  const turnTxt=gameOver?t('turn.over'):t(isHuman?'turn.human':'turn.ai',{who:isHuman?t('card.human'):t('card.ai'),k:pn});
   const bg=gameOver?'#fecaca':(k?k.bg:'#fef3c7');
   [['current-turn',turnTxt],['turn-desktop',turnTxt],['turn-mobile',turnTxt]].forEach(([id,t])=>{
     const el=document.getElementById(id);if(el){el.textContent=t;el.style.background=bg;}
@@ -1078,17 +1744,41 @@ function updateUI(){
 function updateSelInfo(){
   const i=document.getElementById('selected-info');
   if(selectedPiece){
-    const k=KINGDOMS[kIdx(selectedPiece.kingdom)];
-    i.textContent=`选中：${k.name} ${PIECE_LABEL[selectedPiece.type]} (${COLS[selectedPiece.col]}${selectedPiece.row+1}) · 绿色为可走位置`;
-  }else i.textContent=gameStarted?'点己方棋子选中，再点绿色位置落子':'';
+    i.textContent=t('sel.selected',{k:kName(selectedPiece.kingdom),p:pLabel(selectedPiece.type),pos:COLS[selectedPiece.col]+(selectedPiece.row+1)});
+  }else i.textContent=gameStarted?t('sel.hint'):'';
 }
-function log(msg){
-  const entry=`[${currentRound}-${getCurName()}] ${msg}`;
-  ['log-area','log-preview'].forEach(id=>{
-    const la=document.getElementById(id);
-    const e=document.createElement('div');e.className='log-entry';e.textContent=entry;
-    la.prepend(e);if(la.children.length>60)la.removeChild(la.lastChild);
+let logHistory=[];
+function fmtLogVars(vars,kid){
+  const o={};
+  Object.keys(vars||{}).forEach(k=>{
+    let v=vars[k];
+    if(Array.isArray(v)) v=v.map(x=>kName(x)).join(isCJK()?'、':', ');
+    else if(typeof v==='string'&&v.startsWith('@k:')) v=kName(v.slice(3));
+    else if(typeof v==='string'&&v.startsWith('@p:')) v=pLabel(v.slice(3));
+    else if(typeof v==='string'&&v==='@cur') v=kid?kName(kid):'';
+    else if(typeof v==='string'&&v.startsWith('@d:')) v=diffLabel(+v.slice(3));
+    o[k]=v;
   });
+  return o;
+}
+function renderLogs(){
+  logHistory.forEach(e=>{});
+  ['log-area','log-preview'].forEach(id=>{
+    const la=document.getElementById(id); if(!la) return;
+    la.innerHTML='';
+    for(let i=logHistory.length-1;i>=0;i--){
+      const e=logHistory[i];
+      const d=document.createElement('div'); d.className='log-entry';
+      d.textContent=`[${e.round}-${e.kid?kName(e.kid):''}] `+t(e.key,fmtLogVars(e.vars,e.kid));
+      la.appendChild(d);
+    }
+  });
+}
+function log(key,vars){
+  const kid=(turnOrder&&currentPlayerIdx<turnOrder.length&&turnOrder[currentPlayerIdx])||null;
+  logHistory.push({key,vars:vars||null,round:currentRound,kid});
+  if(logHistory.length>60)logHistory.shift();
+  renderLogs();
 }
 function showRules(){document.getElementById('rules-overlay').style.display='flex';}
 
@@ -1104,20 +1794,20 @@ function applyPreset(name){
     o.style.borderColor=on?k.color:'#ddd';
     o.style.background=on?'#f0fdf4':'#f5f5f5';
     o.style.color=on?k.color:'#aaa';
-    o.innerHTML=`${k.name}<small>${on?'🎮 真人':'🤖 AI'}</small>`;
+    o.innerHTML=`${kName(k.id)}<small>${on?t('card.human'):t('card.ai')}</small>`;
   });
 }
 function startGame(){
   totalRounds=parseInt(document.getElementById('round-input').value);
   moveTime=parseInt(document.getElementById('movetime-input').value);
-  if(isNaN(totalRounds)||totalRounds<1||totalRounds>1000){alert('总回合数请输入 1-1000 之间的整数！');return;}
-  if(isNaN(moveTime)||moveTime<1||moveTime>1000){alert('步时请输入 1-1000 之间的整数（秒）！');return;}
+  if(isNaN(totalRounds)||totalRounds<1||totalRounds>1000){alert(t('alert.rounds'));return;}
+  if(isNaN(moveTime)||moveTime<1||moveTime>1000){alert(t('alert.moveTime'));return;}
   aiDifficulty=parseInt(document.getElementById('difficulty-select').value);
   humanKingdoms=new Set();
   document.querySelectorAll('#player-select .player-option').forEach(o=>{
     if(o.dataset.mode==='human')humanKingdoms.add(o.dataset.id);
   });
-  if(humanKingdoms.size===0){alert('请至少选择一个真人操作势力！');return;}
+  if(humanKingdoms.size===0){alert(t('alert.noHuman'));return;}
   playerKingdom=[...humanKingdoms][0];
   document.getElementById('setup-overlay').style.display='none';
   document.getElementById('game-shell').style.display='flex';
@@ -1126,8 +1816,8 @@ function startGame(){
   selectedPiece=null;validMoves=[];moveHistory=[];gameOver=false;gameStarted=true;
   document.getElementById('log-area').innerHTML='';
   document.getElementById('log-preview').innerHTML='';
-  const humanNames=[...humanKingdoms].map(id=>K_NAMES[kIdx(id)]).join('、');
-  log(`游戏开始！真人势力：${humanNames}，步时${moveTime}秒，回合${totalRounds}，AI 难度${['初级','中级','高级'][aiDifficulty-1]}。`);
+  logHistory=[];
+  log('log.start',{humans:[...humanKingdoms],time:moveTime,rounds:totalRounds,diff:'@d:'+aiDifficulty});
   initAudio();if(bgmOn)startBGM();
   showTab('board');
   setViewMode(window.innerWidth>=980?'full':'part',playerKingdom);
@@ -1142,7 +1832,7 @@ function newGame(){
   document.getElementById('ai-thinking').style.display='none';
   document.getElementById('setup-overlay').style.display='flex';
   document.getElementById('result-overlay').style.display='none';
-  document.getElementById('current-turn').textContent='等待开始...';
+  document.getElementById('current-turn').textContent=t('hud.waiting');
   document.getElementById('timer-display').textContent='--:--';
   document.getElementById('selected-info').textContent='';
   drawBoard();updateUI();
@@ -1162,22 +1852,14 @@ function newGame(){
       this.style.borderColor=on?k.color:'#ddd';
       this.style.background=on?'#f0fdf4':'#f5f5f5';
       this.style.color=on?k.color:'#aaa';
-      this.innerHTML=`${k.name}<small>${on?'🎮 真人':'🤖 AI'}</small>`;
+      this.innerHTML=`${kName(k.id)}<small>${on?t('card.human'):t('card.ai')}</small>`;
       document.querySelectorAll('#preset-row .preset-btn').forEach(b=>b.classList.remove('active'));
     };
     ps.appendChild(o);
   });
   applyPreset('solo');
 
-  // 分区域快捷导航
-  const rb=document.getElementById('region-bar');
-  KINGDOMS.forEach(k=>{
-    const c=document.createElement('button');
-    c.className='region-chip';c.dataset.kid=k.id;
-    c.innerHTML=`<span class="dot" style="background:${k.color}"></span>${k.name}区`;
-    c.onclick=()=>focusKingdom(k.id,true);
-    rb.appendChild(c);
-  });
+  renderRegionBar();
   document.querySelectorAll('#view-seg .seg-btn').forEach(b=>{
     b.onclick=()=>setViewMode(b.dataset.view,activeFocus||playerKingdom);
   });
@@ -1202,8 +1884,13 @@ function newGame(){
   });
   window.addEventListener('resize',layoutBoard);
   window.addEventListener('orientationchange',()=>setTimeout(layoutBoard,200));
+  // 多语言初始化（自动跟随系统或读取上次选择）
+  initLangSelectors();
+  let savedLang='auto';
+  try{ savedLang=localStorage.getItem('zg_chess_lang')||'auto'; }catch(e){}
+  setLanguage(savedLang);
   layoutBoard();drawBoard();updateUI();
-  log('欢迎！先选对局模式，再点「开始游戏」。');
+  log('log.welcome');
 })();
 </script>
 </body>
