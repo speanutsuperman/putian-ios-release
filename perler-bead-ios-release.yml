@@ -1,0 +1,296 @@
+name: 拼豆 iOS 自动签名打包并上传
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: '可选：App Store Connect 中已存在的 Bundle ID（留空自动探测或使用 com.junyuchaoyue.beadsim）'
+        required: false
+        default: ''
+  push:
+    paths:
+      - '.github/workflows/perler-bead-ios-release.yml'
+
+jobs:
+  build-and-upload:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    env:
+      INPUT_BUNDLE_ID: ${{ inputs.bundle_id || '' }}
+      BUNDLE_ID: com.junyuchaoyue.beadsim
+      BUNDLE_URL: 'https://beadsim-ios-assets.app.workbuddy.host/ios-bundle.txt?sharecode=GMWDRPTPW5'
+    steps:
+      - name: 拉取工作流
+        uses: actions/checkout@v4
+
+      - name: 下载拼豆 iOS 工程包
+        run: |
+          set -e
+          curl -fL --retry 3 --max-time 120 "$BUNDLE_URL" -o "$RUNNER_TEMP/ios-bundle.txt"
+          file "$RUNNER_TEMP/ios-bundle.txt"
+          unzip -q -o "$RUNNER_TEMP/ios-bundle.txt" -d "$GITHUB_WORKSPACE"
+          test -f ios/project.yml || { echo "::error::工程包解压失败"; exit 1; }
+          ls -la ios
+
+      - name: 安装 xcodegen 与 Codemagic 签名工具
+        run: |
+          brew install xcodegen
+          python3 -m pip install --user --break-system-packages codemagic-cli-tools
+          echo "$(python3 -m site --user-base)/bin" >> "$GITHUB_PATH"
+          echo "$HOME/Library/Python/3.13/bin" >> "$GITHUB_PATH"
+          echo "$HOME/Library/Python/3.12/bin" >> "$GITHUB_PATH"
+          echo "$HOME/Library/Python/3.11/bin" >> "$GITHUB_PATH"
+
+      - name: 写入 App Store Connect API 私钥
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_CERT_KEY: ${{ secrets.ASC_CERT_KEY }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s' "$ASC_KEY_P8" | tr -d '\r' | sed 's/\\n/\n/g' > "$KEY_PATH"
+          printf '\n' >> "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          grep -q 'BEGIN PRIVATE KEY' "$KEY_PATH" || { echo "::error::ASC_KEY_P8 缺少 BEGIN PRIVATE KEY 行"; exit 1; }
+          grep -q 'END PRIVATE KEY' "$KEY_PATH" || { echo "::error::ASC_KEY_P8 缺少 END PRIVATE KEY 行"; exit 1; }
+          printf '%s\n' "$ASC_CERT_KEY" > "$RUNNER_TEMP/certificate_key.pem"
+          chmod 600 "$RUNNER_TEMP/certificate_key.pem"
+          grep -q 'BEGIN PRIVATE KEY' "$RUNNER_TEMP/certificate_key.pem" || { echo "::error::ASC_CERT_KEY 缺少 BEGIN PRIVATE KEY 行"; exit 1; }
+
+      - name: 验证 API 密钥并探测已存在的拼豆 App Bundle ID
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcrun altool --list-apps --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          python3 - <<'PY'
+          import base64, json, os, subprocess, time, urllib.request
+          KEY_ID, ISSUER_ID = os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"]
+          KEY_PATH = os.path.join(os.path.expanduser("~"), ".appstoreconnect", "private_keys", "AuthKey_" + KEY_ID + ".p8")
+          def b64u(d): return base64.urlsafe_b64encode(d).rstrip(b"=").decode()
+          def der_to_raw(der):
+              assert der[0] == 0x30
+              i = 2
+              if der[1] & 0x80: i += der[1] & 0x7F
+              assert der[i] == 0x02
+              l1 = der[i + 1]; r = der[i + 2:i + 2 + l1].lstrip(b"\x00"); i += 2 + l1
+              assert der[i] == 0x02
+              l2 = der[i + 1]; s = der[i + 2:i + 2 + l2].lstrip(b"\x00")
+              return r.rjust(32, b"\x00") + s.rjust(32, b"\x00")
+          now = int(time.time())
+          h = b64u(json.dumps({"alg":"ES256","kid":KEY_ID,"typ":"JWT"},separators=(",",":")).encode())
+          p = b64u(json.dumps({"iss":ISSUER_ID,"iat":now,"exp":now+900,"aud":"appstoreconnect-v1"},separators=(",",":")).encode())
+          sig = subprocess.check_output(["openssl","dgst","-sha256","-sign",KEY_PATH], input=(h+"."+p).encode())
+          auth = {"Authorization": "Bearer " + h + "." + p + "." + b64u(der_to_raw(sig))}
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/apps?limit=200", headers=auth)
+          apps = json.loads(urllib.request.urlopen(req, timeout=30).read()).get("data", [])
+          inp = os.environ.get("INPUT_BUNDLE_ID", "").strip()
+          found = ""
+          if inp:
+              found = inp
+              print("Using input bundle id:", found)
+          else:
+              for a in apps:
+                  at = a.get("attributes", {})
+                  name = (at.get("name") or "").lower()
+                  bid = at.get("bundleId") or ""
+                  if any(k in name for k in ("拼豆", "bead", "perler")):
+                      found = bid
+                      print("Detected existing app:", at.get("name"), bid)
+                      break
+          if found:
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  f.write("BUNDLE_ID=" + found + "\n")
+          else:
+              print("No existing bead app found; using default", os.environ.get("BUNDLE_ID"))
+          PY
+
+      - name: 清理旧的无私钥分发证书
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, subprocess, time, urllib.request
+          KEY_ID, ISSUER_ID = os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"]
+          KEY_PATH = os.path.join(os.path.expanduser("~"), ".appstoreconnect", "private_keys", "AuthKey_" + KEY_ID + ".p8")
+          def b64u(d): return base64.urlsafe_b64encode(d).rstrip(b"=").decode()
+          def der_to_raw(der):
+              assert der[0] == 0x30
+              i = 2
+              if der[1] & 0x80: i += der[1] & 0x7F
+              assert der[i] == 0x02
+              l1 = der[i + 1]; r = der[i + 2:i + 2 + l1].lstrip(b"\x00"); i += 2 + l1
+              assert der[i] == 0x02
+              l2 = der[i + 1]; s = der[i + 2:i + 2 + l2].lstrip(b"\x00")
+              return r.rjust(32, b"\x00") + s.rjust(32, b"\x00")
+          now = int(time.time())
+          h = b64u(json.dumps({"alg":"ES256","kid":KEY_ID,"typ":"JWT"},separators=(",",":")).encode())
+          p = b64u(json.dumps({"iss":ISSUER_ID,"iat":now,"exp":now+900,"aud":"appstoreconnect-v1"},separators=(",",":")).encode())
+          sig = subprocess.check_output(["openssl","dgst","-sha256","-sign",KEY_PATH], input=(h+"."+p).encode())
+          auth = {"Authorization": "Bearer " + h + "." + p + "." + b64u(der_to_raw(sig))}
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/certificates?limit=200", headers=auth)
+          certs = [c for c in json.loads(urllib.request.urlopen(req, timeout=30).read()).get("data", [])
+                   if c["attributes"].get("certificateType") in ("DISTRIBUTION", "IOS_DISTRIBUTION")]
+          print("Existing distribution certificates:", len(certs))
+          for c in certs:
+              d = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/certificates/" + c["id"], method="DELETE", headers=auth)
+              with urllib.request.urlopen(d, timeout=30) as resp:
+                  print("Revoked:", c["id"], c["attributes"].get("displayName"), resp.status)
+          PY
+
+      - name: 生成分发证书与 App Store 描述文件
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
+        run: |
+          set -e
+          export PATH="$HOME/Library/Python/3.13/bin:$HOME/Library/Python/3.12/bin:$HOME/Library/Python/3.11/bin:$PATH"
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          CERT_KEY="$(cat "$RUNNER_TEMP/certificate_key.pem")"
+          keychain initialize
+          app-store-connect fetch-signing-files \
+            "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --platform IOS \
+            --create \
+            --issuer-id "$ASC_ISSUER_ID" \
+            --key-id "$ASC_KEY_ID" \
+            --private-key "$(cat "$KEY_PATH")" \
+            --certificate-key "$CERT_KEY"
+          keychain add-certificates
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision \
+             "$HOME/Library/MobileDevice/Provisioning Profiles/" || true
+          echo "--- 已安装描述文件 ---"
+          ls -la "$HOME/Library/MobileDevice/Provisioning Profiles/"
+
+      - name: 生成 Xcode 工程并应用签名配置
+        working-directory: ios
+        run: |
+          set -e
+          xcodegen generate
+          sed -i '' "s|com.junyuchaoyue.beadsim|${BUNDLE_ID}|g" PerlerBeadWorkshop.xcodeproj/project.pbxproj
+          grep -E 'PRODUCT_BUNDLE_IDENTIFIER|CODE_SIGN_STYLE' PerlerBeadWorkshop.xcodeproj/project.pbxproj | head -10
+          xcode-project use-profiles
+
+      - name: 递增构建号
+        working-directory: ios
+        run: agvtool new-version -all ${{ github.run_number }}
+
+      - name: Archive（手动签名）
+        working-directory: ios
+        timeout-minutes: 20
+        run: |
+          PROFILE_FILE="$(find "$HOME/Library/MobileDevice/Provisioning Profiles" -name '*.mobileprovision' | head -n 1)"
+          PROFILE_XML="$(security cms -D -i "$PROFILE_FILE")"
+          TEAM_ID="$(printf '%s' "$PROFILE_XML" | /usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' /dev/stdin)"
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+          xcodebuild archive \
+            -project PerlerBeadWorkshop.xcodeproj \
+            -scheme PerlerBeadWorkshop \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/PerlerBeadWorkshop.xcarchive" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            MARKETING_VERSION=1.0.0
+
+      - name: 生成导出配置
+        run: |
+          set -e
+          PROFILE_FILE="$(find "$HOME/Library/MobileDevice/Provisioning Profiles" -name '*.mobileprovision' | head -n 1)"
+          PROFILE_XML="$(security cms -D -i "$PROFILE_FILE")"
+          PROFILE_NAME="$(printf '%s' "$PROFILE_XML" | /usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin)"
+          echo "导出使用的描述文件: $PROFILE_NAME (bundle: $BUNDLE_ID, team: $TEAM_ID)"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key><string>${PROFILE_NAME}</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+
+      - name: 导出签名 IPA
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/PerlerBeadWorkshop.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+      - name: 保存 IPA（备查）
+        uses: actions/upload-artifact@v4
+        with:
+          name: PerlerBeadWorkshop-IPA
+          path: |
+            ${{ runner.temp }}/export/*.ipa
+            ${{ runner.temp }}/export/AppStoreInfo.plist
+          if-no-files-found: warn
+
+      - name: 确保 App Store Connect 中已创建 App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, subprocess, time, urllib.request
+          KEY_ID, ISSUER_ID, BUNDLE_ID = os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"], os.environ["BUNDLE_ID"]
+          KEY_PATH = os.path.join(os.path.expanduser("~"), ".appstoreconnect", "private_keys", "AuthKey_" + KEY_ID + ".p8")
+          def b64u(d): return base64.urlsafe_b64encode(d).rstrip(b"=").decode()
+          def der_to_raw(der):
+              assert der[0] == 0x30
+              i = 2
+              if der[1] & 0x80: i += der[1] & 0x7F
+              assert der[i] == 0x02
+              l1 = der[i + 1]; r = der[i + 2:i + 2 + l1].lstrip(b"\x00"); i += 2 + l1
+              assert der[i] == 0x02
+              l2 = der[i + 1]; s = der[i + 2:i + 2 + l2].lstrip(b"\x00")
+              return r.rjust(32, b"\x00") + s.rjust(32, b"\x00")
+          now = int(time.time())
+          h = b64u(json.dumps({"alg":"ES256","kid":KEY_ID,"typ":"JWT"},separators=(",",":")).encode())
+          p = b64u(json.dumps({"iss":ISSUER_ID,"iat":now,"exp":now+900,"aud":"appstoreconnect-v1"},separators=(",",":")).encode())
+          sig = subprocess.check_output(["openssl","dgst","-sha256","-sign",KEY_PATH], input=(h+"."+p).encode())
+          auth = {"Authorization": "Bearer " + h + "." + p + "." + b64u(der_to_raw(sig)), "Content-Type": "application/json"}
+          def call(method, url, body=None):
+              data = json.dumps(body).encode() if body is not None else None
+              req = urllib.request.Request(url, data=data, method=method, headers=auth)
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  raw = resp.read()
+                  return json.loads(raw) if raw else {}
+          apps = call("GET", "https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=" + BUNDLE_ID)["data"]
+          if apps:
+              print("App already exists:", apps[0]["id"], apps[0]["attributes"].get("name"))
+          else:
+              body = {"data": {"type": "apps", "attributes": {
+                  "name": "全真拼豆工坊",
+                  "bundleId": BUNDLE_ID,
+                  "sku": "beadsim-2026",
+                  "primaryLocale": "zh-Hans",
+              }, "relationships": {"platform": {"data": {"type": "platforms", "id": "IOS"}}}}}
+              created = call("POST", "https://api.appstoreconnect.apple.com/v1/apps", body)
+              print("Created App:", created["data"]["id"], created["data"]["attributes"].get("name"))
+          PY
+
+      - name: 上传 App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          IPA="$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -n 1)"
+          test -n "$IPA" || { echo "::error::未找到 IPA"; exit 1; }
+          xcrun altool --upload-app \
+            -f "$IPA" \
+            -t ios \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+          echo "上传完成！请前往 App Store Connect → TestFlight 等待构建处理，然后选择该构建并提交审核。"
