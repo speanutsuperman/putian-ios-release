@@ -238,6 +238,7 @@ jobs:
           if-no-files-found: warn
 
       - name: 确保 App Store Connect 中已创建 App
+        continue-on-error: true
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
