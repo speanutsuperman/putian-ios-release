@@ -123,7 +123,16 @@ jobs:
             "$HOME/Library/MobileDevice/Provisioning Profiles/" || true
 
       - name: 递增构建号
-        run: agvtool new-version -all ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path("FunnyDoodleTranslator.xcodeproj/project.pbxproj")
+          s = p.read_text(encoding="utf-8")
+          s, n = re.subn(r"CURRENT_PROJECT_VERSION = [^;]+;", "CURRENT_PROJECT_VERSION = ${{ github.run_number }};", s)
+          assert n >= 2, f"未找到 CURRENT_PROJECT_VERSION（n={n}）"
+          p.write_text(s, encoding="utf-8")
+          print("CURRENT_PROJECT_VERSION -> ${{ github.run_number }}", "places:", n)
+          PY
 
       - name: Archive（手动签名）
         run: |
